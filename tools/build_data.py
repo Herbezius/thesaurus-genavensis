@@ -95,7 +95,7 @@ PROTECTIONS = {
  "miroir": dict(nom="Miroir de Persée", prix=25, desc="Renvoie automatiquement la prochaine malédiction à son expéditeur."),
 }
 OBJETS = {
- "ariane": dict(nom="Fil d'Ariane", prix=10, max=2, desc="Perdus dans une énigme trop difficile ? Comme Thésée sorti du labyrinthe grâce au fil d'Ariane, vous en sortez : une autre énigme la remplace, si possible dans la même salle, et le chrono repart à zéro. Deux fois au plus par partie."),
+ "ariane": dict(nom="Fil d'Ariane", prix=10, max=2, desc="Perdus dans une énigme trop difficile ? Comme Thésée sorti du labyrinthe grâce au fil d'Ariane, vous en sortez : une autre énigme la remplace, si possible dans la même salle, et le chrono repart à zéro. Le premier fil est offert, le second coûte 10 sesterces."),
 }
 BOONS = {
  "don5": dict(nom="Offrande d'Hermès", prix=5, desc="Offrez 5 de vos sesterces au groupe choisi."),

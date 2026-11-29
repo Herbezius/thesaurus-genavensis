@@ -340,14 +340,15 @@ function arianeWhy() {
   if (used >= o.max) return `Déjà utilisé ${o.max} fois : le fil est épuisé.`;
   if (st.pts !== null) return 'Énigme déjà résolue.';
   if (!pickAriane()) return 'Plus aucune autre énigme disponible.';
-  if (S.sesterces < o.prix) return `Il vous faut ${o.prix} sesterces.`;
+  if (!arianeFree() && S.sesterces < o.prix) return `Il vous faut ${o.prix} sesterces.`;
   return '';
 }
+function arianeFree() { return (S.ariane || 0) === 0 }
 function arianeHtml() {
   const o = OBJETS.ariane, why = arianeWhy(), left = o.max - (S.ariane || 0);
   return `<div class="eyebrow">Objets</div>
     <div class="shop"><button class="item" id="ariane" ${why ? 'disabled' : ''} ${T.arianeConfirm && !why ? 'aria-pressed="true"' : ''}>
-     <span class="n">${esc(o.nom)} <span class="small muted">(${left} restant${left > 1 ? 's' : ''})</span></span><span class="p">${o.prix} S</span>
+     <span class="n">${esc(o.nom)} <span class="small muted">(${left} restant${left > 1 ? 's' : ''})</span></span><span class="p">${arianeFree() ? 'offert' : o.prix + ' S'}</span>
      <span class="d">${T.arianeConfirm && !why ? '<b>Touchez encore pour confirmer :</b> votre énigme actuelle sera abandonnée.' : esc(why || o.desc)}</span></button></div>`;
 }
 function pickAriane() {
@@ -359,10 +360,10 @@ function pickAriane() {
 function useAriane() {
   const o = OBJETS.ariane; if (arianeWhy()) { T.arianeConfirm = false; drawTemple(); return }
   const old = cur(), oq = quiz(old.id), q = pickAriane();
-  S.sesterces -= o.prix; S.ariane = (S.ariane || 0) + 1; S.arianeOld = (S.arianeOld || []).concat(old.id);
+  const free = arianeFree(); if (!free) S.sesterces -= o.prix; S.ariane = (S.ariane || 0) + 1; S.arianeOld = (S.arianeOld || []).concat(old.id);
   S.qs[S.i] = { id: q.id, opts: shuffle([q.bonne, ...q.fausses]), wrong: [], qwrong: [], pts: null, t0: Date.now(), lockUntil: 0, elapsed: null, nophoto: false, via: null, fx: old.fx || {}, ariane: true };
   delete PH[S.i]; ls(KEY + '-ph-' + S.i, null);
-  addLog('spend', `Fil d'Ariane : « ${oq.titre} » abandonnée pour une nouvelle énigme (−${o.prix} sesterces)`);
+  addLog('spend', `Fil d'Ariane : « ${oq.titre} » abandonnée pour une nouvelle énigme (${free ? 'fil offert' : `−${o.prix} sesterces`})`);
   T.arianeConfirm = false; save(); closeTemple(); toast('Le fil d\'Ariane vous guide : voici une nouvelle énigme. Le chrono repart à zéro.'); render(); sync();
 }
 function curseBlock(g) {
@@ -492,7 +493,7 @@ function joinHtml() {
   <li>Chaque énigme (un texte ou une vidéo) désigne une œuvre. Trouvez-la, <b>photographiez-la</b> (sans flash, personne dans le cadre), puis répondez à la question : la réponse se lit ou se compte devant l'œuvre.</li>
   <li><b>5 minutes</b> par énigme. Indices à 1 min 30 (la salle) et à 3 min (l'objet). Joker à choix multiples à 4 min 30.</li>
   <li>Chaque objet trouvé rapporte autant de gloire que de sesterces : 10 sans indice, puis 8, 6 ou 2. Chaque erreur fait perdre 2 et bloque 15 secondes.</li>
-  <li>Au <b>Temple</b>, dépensez vos sesterces en malédictions contre les autres groupes, en protections, en bienfaits pour aider un groupe allié, ou en <b>Fil d'Ariane</b> pour changer d'énigme si elle vous paraît impossible (deux fois au plus).</li>
+  <li>Au <b>Temple</b>, dépensez vos sesterces en malédictions contre les autres groupes, en protections, en bienfaits pour aider un groupe allié, ou en <b>Fil d'Ariane</b> pour changer d'énigme si elle vous paraît impossible. Chaque groupe reçoit un premier fil gratuit ; le second coûte 10 sesterces.</li>
   <li><b>Zeus</b> (votre enseignant·e) surveille tout depuis l'Olympe : sa foudre ignore toutes les protections.</li>
   <li>Un groupe maudit est protégé un moment par les dieux : 3 minutes au début de la chasse, de moins en moins à mesure qu'il avance, 1 minute seulement à la fin. Un groupe qui vient d'ouvrir une énigme est aussi épargné quelques secondes. On ne maudit pas deux fois de suite le même groupe. Le Temple indique qui est protégé, et pour combien de temps.</li>
   <li>Après la 8e énigme, tous les groupes se retrouvent devant la même œuvre pour l'<b>épreuve finale</b> : observer, comprendre, puis créer. Sans malédictions.</li>
