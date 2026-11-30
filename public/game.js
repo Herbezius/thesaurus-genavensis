@@ -84,7 +84,9 @@ async function join(code, name, players) {
   B = { groups: [], meta: res.meta, ok: true };
   for (let i = 0; i <= N; i++) { ls(KEY + '-ph-' + i, null); delete PH[i] }
   const start = Math.floor(Math.random() * ZONES.length), order = ZONES.slice(start).concat(ZONES.slice(0, start));
-  const pick = shuffle(QUIZ.filter(q => q.id !== FINALE.qid && !q.off)).slice(0, N).sort((a, b) => order.indexOf(a.zone) - order.indexOf(b.zone));
+  // Règle d'équité : chaque groupe reçoit exactement une énigme dans les étages (Beaux-Arts, salles 4xx), les autres en bas.
+  const pool = QUIZ.filter(q => q.id !== FINALE.qid && !q.off), up = shuffle(pool.filter(isUp)), down = shuffle(pool.filter(q => !isUp(q)));
+  const pick = (up.length ? [up[0], ...down.slice(0, N - 1)] : down.slice(0, N)).sort((a, b) => order.indexOf(a.zone) - order.indexOf(b.zone));
   S = { screen: 'ready', code: res.code, gid: res.gid, token: res.token, name, players, i: 0, sesterces: 10, gloire: 0, found: 0,
     prot: { egide: 0, miroir: 0 }, pending: {}, since: '', applied: [], adjApplied: [], log: [], queue: [],
     qs: pick.map(q => ({ id: q.id, opts: shuffle([q.bonne, ...q.fausses]), wrong: [], qwrong: [], pts: null, t0: null, lockUntil: 0, elapsed: null, nophoto: false, via: null, fx: {} })) };
@@ -343,11 +345,12 @@ function arianeHtml() {
      <span class="n">${esc(o.nom)} <span class="small muted">(${left} restant${left > 1 ? 's' : ''})</span></span><span class="p">${arianeFree() ? 'offert' : o.prix + ' S'}</span>
      <span class="d">${T.arianeConfirm && !why ? '<b>Touchez encore pour confirmer :</b> votre énigme actuelle sera abandonnée.' : esc(why || o.desc)}</span></button></div>`;
 }
+const isUp = q => /^4/.test(q.zone);
 function pickAriane() {
   const used = new Set((S.qs || []).map(x => x.id).concat(S.arianeOld || [], [FINALE.qid])), here = quiz(cur().id);
   const pool = QUIZ.filter(q => !used.has(q.id) && !q.off); if (!pool.length) return null;
-  const same = pool.filter(q => q.zone === here.zone);
-  return shuffle(same.length ? same : pool)[0];
+  const same = pool.filter(q => q.zone === here.zone), floor = pool.filter(q => isUp(q) === isUp(here));
+  return shuffle(same.length ? same : floor.length ? floor : pool)[0];
 }
 function useAriane() {
   const o = OBJETS.ariane; if (arianeWhy()) { T.arianeConfirm = false; drawTemple(); return }
