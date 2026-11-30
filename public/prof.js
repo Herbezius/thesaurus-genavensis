@@ -5,8 +5,8 @@ const ZSEL = {}, ZMOT = {};
 const MOTIFS_MAL = ['On ne court pas au musée', 'On ne crie pas', 'On ne dérange pas les autres visiteurs', 'On ne touche pas les œuvres', 'On reste groupés', 'Téléphone utilisé hors du jeu'];
 const MOTIFS_BIEN = ['Bravo pour votre calme', 'Belle entraide', 'Excellente observation', 'Groupe exemplaire'];
 const mmss = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` };
-const ZONES = ['cour', '113', '114', '115', '0203', '408'];
-const ZLAB = { cour: 'Cour lapidaire (107-109)', '113': 'Salle 113', '114': 'Salle 114', '115': 'Salle 115', '0203': 'Salle 0203 (niveau inférieur)', '408': 'Salle 408 (beaux-arts)' };
+const ZONES = ['cour', '113', '114', '115', '0203', 'etage'];
+const ZLAB = { cour: 'Cour lapidaire (107-109)', '113': 'Salle 113', '114': 'Salle 114', '115': 'Salle 115', '0203': 'Salle 0203 (niveau inférieur)', etage: 'Étages · Beaux-Arts (salles 4xx)' };
 const PKEY = 'thesaurus-prof-v1', RKEY = 'thesaurus-reperage-v2';
 const STOP = new Set(['le','la','les','l','un','une','des','de','du','d','au','aux','sa','son','ses','par','en','avec','et','c','est','il','elle','tient','a','sur','dans']);
 const $ = s => document.querySelector(s);
@@ -187,7 +187,7 @@ function drawRep() {
 function drawSol() {
   $('#tab').innerHTML = `<section class="card"><div class="zone">Épreuve finale · ${esc(FINALE.salle)}</div><div class="rep"><div><b>${esc(FINALE.titre)}</b> <span class="muted small">${esc(FINALE.artiste)} · inv. ${esc(FINALE.inv)}</span></div>
     ${FINALE.mcq.map((m, i) => `<p class="small" style="margin:.4em 0 0"><b>${i + 1}.</b> ${esc(m.q)}<br>→ <b>${esc(m.ok)}</b>. ${esc(m.expl)}</p>`).join('')}
-    <p class="small muted" style="margin:.4em 0 0">Chaque question vaut ${FINALE.ptsQcm} gloire (la finale ${FINALE.ptsFinal}) ; la réponse la plus précise ajoute ${window.TG.PRECIS} gloire et ${window.TG.PRECIS} sesterces. Réponses acceptables mais moins précises : ${FINALE.mcq.map((m, i) => `${i + 1}. ${m.also.map(esc).join(' / ')}`).join(' · ')}.</p></div></section>` + ZONES.map(z => `<section class="card"><div class="zone">${esc(ZLAB[z])}</div>${QUIZ.filter(q => q.zone === z && q.id !== FINALE.qid).map(q => `<div class="rep"${q.off ? ' style="opacity:.5"' : ''}><div><b>${esc(q.titre)}</b> <span class="muted small">inv. ${esc(q.inv)}${q.off ? ' · retirée du tirage' : ''}</span></div><div class="small">${esc(q.question)} → <b>${esc(q.bonne)}</b>${q.top ? ` <span class="muted">(bonus ★ : ${esc(q.topLabel)})</span>` : ''}</div></div>`).join('')}</section>`).join('');
+    <p class="small muted" style="margin:.4em 0 0">Chaque question vaut ${FINALE.ptsQcm} gloire (la finale ${FINALE.ptsFinal}) ; la réponse la plus précise ajoute ${window.TG.PRECIS} gloire et ${window.TG.PRECIS} sesterces. Réponses acceptables mais moins précises : ${FINALE.mcq.map((m, i) => `${i + 1}. ${m.also.map(esc).join(' / ')}`).join(' · ')}.</p></div></section>` + ZONES.map(z => `<section class="card"><div class="zone">${esc(ZLAB[z])}</div>${QUIZ.filter(q => q.zone === z && q.id !== FINALE.qid).map(q => `<div class="rep"${q.off ? ' style="opacity:.5"' : ''}><div><b>${esc(q.titre)}</b> <span class="muted small">inv. ${esc(q.inv)}${q.off ? (q.draft ? ' · à valider, pas encore dans le tirage' : ' · retirée du tirage') : ''}</span></div><div class="small">${esc(q.question)} → <b>${esc(q.bonne)}</b>${q.top ? ` <span class="muted">(bonus ★ : ${esc(q.topLabel)})</span>` : ''}</div></div>`).join('')}</section>`).join('');
 }
 render(); if (P) poll();
 })();

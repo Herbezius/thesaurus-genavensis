@@ -104,6 +104,57 @@ OVERRIDES = {
 for q in QUIZ:
     q.update(OVERRIDES.get(q["id"], {}))
 
+# ---- Énigmes en étage (Beaux-Arts), proposées le 30 novembre 2026 : désactivées (off) jusqu'à validation de Yaël ----
+B2 = "https://www.mahmah.ch/collection/oeuvres/"
+ETAGE = [
+ dict(id=31, inv="1825-0009", salle="Salle 403", titre="Le Temps et les Parques", url=B2 + "le-temps-et-les-parques/1825-0009",
+      enigme="Trois sœurs filent, mesurent et coupent le fil de la vie de chaque humain. Un vieillard ailé, le Temps, se tient avec elles.",
+      indice="Tableau du XVIIe siècle peint par Pieter Thys.",
+      question="L'une des trois sœurs coupe le fil de la vie. Avec quel outil ? Bonus si vous connaissez son nom.", format="un mot",
+      acc=["ciseaux", "cisaille", "cisailles", "forces"], bonne="Des ciseaux", fausses=["Un couteau", "Une faucille", "Une épée"],
+      top=[["atropos"]], topLabel="des ciseaux, et son nom : Atropos",
+      expl="Les Parques (les Moires chez les Grecs) décident de la durée de chaque vie : Clotho file, Lachésis mesure, Atropos coupe. Le Temps les accompagne : personne n'échappe au destin."),
+ dict(id=32, inv="1982-0017", salle="Salle 407", titre="Romulus, Remus et leur nourrice", url=B2 + "romulus-remus-et-leur-nourrice/1982-0017",
+      enigme="Un peintre genevois, grand amoureux des animaux, a peint deux bébés jumeaux abandonnés au bord du Tibre… et leur nourrice très inattendue.",
+      indice="Tableau de Jacques-Laurent Agasse, peintre genevois des animaux.",
+      question="Qui est la nourrice des jumeaux ?", format="un mot",
+      acc=["louve", "loup", "une louve"], bonne="Une louve", fausses=["Une chèvre", "Une ourse", "Une bergère"],
+      top=[["louve"]], topLabel="une louve (pas un loup !)",
+      expl="Selon la légende racontée par Tite-Live et Plutarque, une louve allaite Romulus et Rémus, futurs fondateurs de Rome. Agasse (1767-1849), né à Genève, fit carrière à Londres comme peintre d'animaux."),
+ dict(id=33, inv="1991-0006", salle="Loggia 416", titre="Pandore", url=B2 + "pandore/1991-0006",
+      enigme="Statue de bronze d'un sculpteur genevois : la première femme, façonnée par les dieux, tient l'objet qui allait répandre tous les malheurs du monde.",
+      indice="Bronze de James Pradier, dans la loggia.",
+      question="Quel objet tient-elle ? Bonus si vous donnez le nom qu'utilisait le poète grec Hésiode.", format="un mot",
+      acc=["boite", "jarre", "vase", "coffret", "urne", "pithos", "amphore"], bonne="Une boîte, en réalité une jarre", fausses=["Un miroir", "Une pomme", "Une lyre"],
+      top=[["jarre"], ["pithos"]], topLabel="une jarre (pithos) : chez Hésiode, ce n'est pas une boîte !",
+      expl="Chez Hésiode, Pandore ouvre une grande jarre (pithos) d'où s'échappent tous les maux ; seule l'Espérance reste au fond. La « boîte de Pandore » vient d'une erreur de traduction faite à la Renaissance."),
+ dict(id=34, inv="1910-0227", salle="Salle 417", titre="Vénus à la coquille", url=B2 + "venus-la-coquille/1910-0227",
+      enigme="Plâtre d'un sculpteur genevois : la déesse de l'amour, née de l'écume de la mer, se tient sur un bien curieux bateau.",
+      indice="Plâtre de James Pradier (1844). La déesse se tient sur une coquille.",
+      question="Quels animaux marins l'accompagnent ? Bonus si vous dites combien ils sont.", format="un ou deux mots",
+      acc=["dauphin", "dauphins", "deux dauphins"], bonne="Deux dauphins", fausses=["Des poissons", "Des tortues", "Des hippocampes"],
+      top=[["deux", "dauphin"], ["2", "dauphin"]], topLabel="deux dauphins",
+      expl="Vénus (Aphrodite) est née de l'écume de la mer et a été poussée jusqu'au rivage sur une coquille. Les dauphins, animaux de la mer, l'accompagnent souvent."),
+ dict(id=35, inv="CR 0216", salle="Salle 419", titre="Portrait de femme en Diane", url=B2 + "portrait-de-femme-en-diane/cr-0216",
+      enigme="Au XVIIe siècle, une jeune femme se fait peindre déguisée en déesse de la chasse. Un détail suffit à reconnaître la déesse.",
+      indice="Portrait peint par Arie de Vois, vers 1665-1670.",
+      question="Quel objet de chasseresse tient-elle à la main ?", format="un mot",
+      acc=["fleche", "fleches", "trait"], bonne="Une flèche", fausses=["Une lance", "Un cor de chasse", "Un filet"],
+      expl="Diane (Artémis chez les Grecs) est la déesse de la chasse : on la reconnaît à son arc, à ses flèches, parfois à un croissant de lune. Se faire peindre en déesse était à la mode chez les riches familles du XVIIe siècle."),
+ dict(id=36, inv="1950-0055", salle="Loggia 429", titre="Le Parnasse III : Apollon et cinq Muses", url=B2 + "le-parnasse-iii-apollon-jouant-de-la-lyre-et-cinq-muses/1950-0055",
+      enigme="Grande fresque du XXe siècle : sur la montagne des arts, le dieu de la musique joue, entouré de jeunes femmes qui inspirent les artistes.",
+      indice="Fresque de Maurice Barraud (1950), dans la loggia.",
+      question="Combien de Muses entourent le dieu sur ce panneau ? Bonus si vous savez combien elles sont en tout.", format="un nombre",
+      acc=["5", "cinq"], bonne="Cinq", fausses=["Trois", "Sept", "Douze"],
+      top=[["9"], ["neuf"]], topLabel="cinq ici, sur neuf Muses en tout", topExact=True,
+      expl="Les Muses sont neuf sœurs, filles de Zeus et de Mnémosyne (la Mémoire), qui inspirent les arts. Barraud les a réparties sur plusieurs panneaux autour d'Apollon et de sa lyre."),
+]
+for d in ETAGE:
+    d.update(zone="etage", off=True, draft=True)
+    QUIZ.append(d)
+for q in QUIZ:
+    if q["zone"] == "408": q["zone"] = "etage"
+
 SPHINX = [
  ("Qui a volé le feu aux dieux pour le donner aux hommes ?", "Prométhée", ["Hermès", "Héphaïstos", "Dédale"]),
  ("Quel héros a tranché la tête de Méduse ?", "Persée", ["Thésée", "Héraclès", "Jason"]),

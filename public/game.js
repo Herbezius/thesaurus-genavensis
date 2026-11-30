@@ -2,7 +2,7 @@
 (() => {
 const { QUIZ, SPHINX, CURSES, PROTECTIONS, BOONS, SCENES, FINALE, OBJETS, PRECIS } = window.TG;
 const scene = id => SCENES.find(x => x.id === id);
-const ZONES = ['cour', '113', '114', '115', '0203', '408'];
+const ZONES = ['cour', '113', '114', '115', '0203', 'etage'];
 const N = 8, DUR = 300, H1 = 90, H2 = 180, H3 = 270, LOCK = 15, SYNC_MS = 3000;
 const KEY = 'thesaurus-netlify-v1';
 const STOP = new Set(['le','la','les','l','un','une','des','de','du','d','au','aux','sa','son','ses','par','en','avec','et','c','est','il','elle','tient','a','sur','dans']);
@@ -345,7 +345,7 @@ function arianeHtml() {
      <span class="n">${esc(o.nom)} <span class="small muted">(${left} restant${left > 1 ? 's' : ''})</span></span><span class="p">${arianeFree() ? 'offert' : o.prix + ' S'}</span>
      <span class="d">${T.arianeConfirm && !why ? '<b>Touchez encore pour confirmer :</b> votre énigme actuelle sera abandonnée.' : esc(why || o.desc)}</span></button></div>`;
 }
-const isUp = q => /^4/.test(q.zone);
+const isUp = q => q.zone === 'etage';
 function pickAriane() {
   const used = new Set((S.qs || []).map(x => x.id).concat(S.arianeOld || [], [FINALE.qid])), here = quiz(cur().id);
   const pool = QUIZ.filter(q => !used.has(q.id) && !q.off); if (!pool.length) return null;
