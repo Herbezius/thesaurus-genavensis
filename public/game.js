@@ -93,7 +93,8 @@ async function join(code, name, players) {
 function begin() {
   if (!B.meta || B.meta.started === false) return;
   const st = cur(); st.t0 = Date.now();
-  st.fx = { dedaleUntil: S.pending.dedale ? Date.now() + 60000 : 0, noSalle: !!S.pending.brouillard, noJoker: !!S.pending.tantale, apollon: !!S.pending.apollon };
+  const by = n => typeof S.pending[n] === 'string' ? S.pending[n] : '';
+  st.fx = { dedaleUntil: S.pending.dedale ? Date.now() + 60000 : 0, noSalle: !!S.pending.brouillard, noJoker: !!S.pending.tantale, apollon: !!S.pending.apollon, by: { dedale: by('dedale'), brouillard: by('brouillard'), tantale: by('tantale') } };
   S.pending = {}; S.screen = 'q'; save(); render(); sync();
 }
 function win(via) {
@@ -112,7 +113,7 @@ function submitFree() {
 function pickOpt(o) { const st = cur(), q = quiz(st.id); if (Date.now() < st.lockUntil) return; if (elapsed() >= DUR) return fail(); if (o === q.bonne) return win('joker'); st.qwrong.push(o); miss() }
 function next() { S.i++; if (S.i >= N) { S.screen = 'final'; S.fin = S.fin || { step: 0, answers: [], score: 0, text: '', sent: false } } else S.screen = 'ready'; save(); render(); sync() }
 function buzz(p) { try { navigator.vibrate && navigator.vibrate(p) } catch (e) {} }
-function role(i) { const p = S.players.filter(Boolean), r = ['lit l\'énigme', 'tient le téléphone et prend la photo', 'guette les cartels', 'surveille le chrono et le Temple']; return p.map((n, k) => `<b>${esc(n)}</b> ${r[(k + i) % p.length] || ''}`).join(' · ') }
+function role(i) { const p = S.players.filter(Boolean), r = ['lit l\'énigme', 'tient le téléphone et tape la réponse', 'guette les cartels', 'surveille le chrono et le Temple']; return p.map((n, k) => `<b>${esc(n)}</b> ${r[(k + i) % p.length] || ''}`).join(' · ') }
 let toastT;
 function toast(msg, curse) { const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (curse ? ' c' : ''); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 4500) }
 
@@ -184,9 +185,10 @@ function applyCurse(type, fromName, reason, sceneId) {
     S.queue.push(item); save(); showOverlay(); return;
   }
   if (S.screen === 'final' && ['dedale', 'brouillard', 'tantale'].includes(type)) { addLog('recv', `${nom} (${fromName}) — sans effet pendant l'épreuve finale`); save(); return }
-  if (type === 'dedale') { if (inQ) st.fx.dedaleUntil = Date.now() + 60000; else S.pending.dedale = true }
-  if (type === 'brouillard') { if (inQ && elapsed() < H1) st.fx.noSalle = true; else S.pending.brouillard = true }
-  if (type === 'tantale') { if (inQ && elapsed() < H3) st.fx.noJoker = true; else S.pending.tantale = true }
+  const mark = () => { st.fx.by = { ...(st.fx.by || {}), [type]: fromName } }, later = () => { S.pending[type] = fromName || 'un groupe' };
+  if (type === 'dedale') { if (inQ) { st.fx.dedaleUntil = Date.now() + 60000; mark() } else later() }
+  if (type === 'brouillard') { if (inQ && elapsed() < H1) { st.fx.noSalle = true; mark() } else later() }
+  if (type === 'tantale') { if (inQ && elapsed() < H3) { st.fx.noJoker = true; mark() } else later() }
   toast(`${nom} ! Lancée par ${fromName}. ${CURSES[type].court}${inQ ? '' : ' à la prochaine énigme'}.${reason ? ' Motif : ' + reason + '.' : ''}`, true);
   buzz([100, 50, 100, 50, 100]); save(); if (S.screen === 'q') updateQ(true); else render();
 }
@@ -276,10 +278,8 @@ function finalHtml() {
  <p>${esc(F.intro)}</p>
  <p class="hint">${esc(F.regarder)}</p>
  <p class="small muted">Pendant l'épreuve finale, aucune malédiction ne peut vous atteindre.</p>
- ${PH[N] ? `<div class="thumbrow"><img src="${PH[N]}" alt="Votre photo du tableau"><button class="link" id="fphoto">Reprendre la photo</button></div>` : `<button class="btn" id="fphoto">Photographier le tableau</button>`}
 </section>
-<button class="btn gold" id="fgo" ${PH[N] || f.nophoto ? '' : 'disabled'}>Nous sommes devant le tableau</button>
-${PH[N] || f.nophoto ? '' : `<button class="link" id="fnoph">Continuer sans photo</button>`}`;
+<button class="btn gold" id="fgo">Nous sommes devant le tableau</button>`;
   if (f.step >= 1 && f.step <= F.mcq.length) {
     const i = f.step - 1, m = F.mcq[i], opts = (f.opts = f.opts || [])[i] || (f.opts[i] = shuffle([m.ok, ...m.also, ...m.bad])), a = f.answers[i];
     const base = m.final ? F.ptsFinal : F.ptsQcm, kind = a == null ? null : a === m.ok ? 'best' : m.also.includes(a) ? 'also' : 'bad';
@@ -434,7 +434,7 @@ $('#cam').addEventListener('change', e => {
   img.src = url;
 });
 function noPhoto(b) { if (!b.dataset.c) { b.dataset.c = '1'; b.textContent = 'Confirmer : continuer sans photo (signalé à l\'enseignant·e)'; return } cur().nophoto = true; save(); render() }
-const hasProof = () => !!PH[S.i] || cur().nophoto;
+const hasProof = () => true; // la photo n'est plus demandée
 
 /* ---------- bandeau ---------- */
 function boardHtml() {
@@ -482,7 +482,8 @@ function joinHtml() {
  <h2>Règles</h2>
  <ul class="rules">
   <li><b>But :</b> gagner le plus de <b>gloire</b>. La gloire fait le classement et ne se dépense jamais. Les <b>sesterces</b>, eux, sont votre monnaie pour le Temple.</li>
-  <li>Chaque énigme (un texte ou une vidéo) désigne une œuvre. Trouvez-la, <b>photographiez-la</b> (sans flash, personne dans le cadre), puis répondez à la question : la réponse se lit ou se compte devant l'œuvre.</li>
+  <li>Chaque énigme (un texte ou une vidéo) désigne une œuvre. Trouvez-la, puis répondez à la question : la réponse se voit, se lit ou se compte devant l'œuvre.</li>
+  <li>Les indices arrivent avec le temps : la salle à 1:30, une description de l'œuvre à 3:00, et à 4:30 un <b>joker</b> à choix multiples, en dernier recours (il rapporte peu).</li>
   <li><b>5 minutes</b> par énigme. Indices à 1 min 30 (la salle) et à 3 min (l'objet). Joker à choix multiples à 4 min 30.</li>
   <li>Chaque objet trouvé rapporte autant de gloire que de sesterces : 10 sans indice, puis 8, 6 ou 2. Chaque erreur fait perdre 2 et bloque 15 secondes.</li>
   <li>★ Quand une énigme l'indique, une réponse <b>très précise</b> (le mot exact, le nom latin, les deux noms…) rapporte un bonus de 2 gloire et 2 sesterces.</li>
@@ -494,6 +495,14 @@ function joinHtml() {
  </ul>
 </section>`;
 }
+function pendingHtml() {
+  const P = S.pending || {}, w = k => typeof P[k] === 'string' ? ` (lancé par ${esc(P[k])})` : '', out = [];
+  if (P.dedale) out.push(`<b>Labyrinthe de Dédale${w('dedale')}</b> : les mots de votre prochaine énigme seront mélangés pendant 60 s.`);
+  if (P.brouillard) out.push(`<b>Brouillard des Enfers${w('brouillard')}</b> : pas d'indice « Lieu » à votre prochaine énigme.`);
+  if (P.tantale) out.push(`<b>Supplice de Tantale${w('tantale')}</b> : pas de joker à votre prochaine énigme.`);
+  if (P.apollon) out.push(`<b style="color:var(--verd)">Faveur d'Apollon</b> : la salle de votre prochaine énigme sera révélée dès le début.`);
+  return out.length ? `<div class="hint ${P.apollon && out.length === 1 ? '' : 'cursed'}"><div class="eyebrow" style="margin:0 0 4px">Ce qui vous attend</div>${out.join('<br>')}</div>` : '';
+}
 function readyHtml() {
   const started = !!(B.meta && B.meta.started !== false), first = S.i === 0;
   return `${topBar()}
@@ -501,11 +510,19 @@ function readyHtml() {
  <div class="eyebrow">${esc(S.name)}</div>
  <h2>${first ? 'Prêts pour l\'aventure ?' : `Prêts pour l'énigme ${S.i + 1} ?`}</h2>
  ${started ? `<p>Le chronomètre de 5 minutes démarre dès que vous appuyez.${first ? '' : ' Passez au Temple avant, si vous voulez.'}</p>` : `<p><b>En attente du départ.</b> Votre enseignant·e va lancer la partie : le bouton s'activera tout seul.</p>`}
+ ${pendingHtml()}
  <p class="who">${role(S.i)}</p>
  <button class="btn" id="begin" ${started ? '' : 'disabled'}>${first ? 'Démarrer l\'aventure' : 'Révéler l\'énigme'}</button>
 </section>` }
+function curseBanner(st) {
+  const by = k => st.fx.by && st.fx.by[k] ? ` (lancé par ${esc(st.fx.by[k])})` : '', el = elapsed(), out = [];
+  if (st.fx.dedaleUntil > Date.now()) out.push(`<b>Labyrinthe de Dédale${by('dedale')}</b><br>Les mots de votre énigme sont mélangés exprès : ce n'est pas un bug ! Ils se remettent en ordre dans <span id="dedcd2"></span> s.`);
+  if (st.fx.noSalle && !st.fx.apollon) out.push(`<b>Brouillard des Enfers${by('brouillard')}</b><br>Vous ne recevrez pas l'indice « Lieu » à 1:30 : cherchez la salle sans aide.`);
+  if (st.fx.noJoker && el < DUR) out.push(`<b>Supplice de Tantale${by('tantale')}</b><br>Pas de joker à 4:30 pour cette énigme : il faudra taper la réponse.`);
+  return out.length ? `<div class="hint cursed" style="margin-bottom:10px"><div class="eyebrow" style="color:var(--curse);margin:0 0 4px">Vous êtes maudits !</div>${out.join('<hr style="border:0;border-top:1px dashed currentColor;opacity:.4;margin:6px 0">')}</div>` : '';
+}
 function enigmeText(st, q) {
-  if (st.fx.dedaleUntil > Date.now()) return `<p class="enigme maze">« ${esc(shuffle(q.enigme.split(' ')).join(' '))} »</p><p class="small" style="color:var(--curse)">Labyrinthe de Dédale : les mots sont mélangés encore <span id="dedcd"></span> s.</p>`;
+  if (st.fx.dedaleUntil > Date.now()) return `<p class="enigme maze">« ${esc(shuffle(q.enigme.split(' ')).join(' '))} »</p>`;
   return `<p class="enigme">« ${esc(q.enigme)} »</p>`;
 }
 function qHtml() {
@@ -516,13 +533,14 @@ function qHtml() {
   <div class="ring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="prog" id="prog" cx="50" cy="50" r="42" stroke-dasharray="263.9" stroke-dashoffset="0"/>${[H1, H2, H3].map(t => { const a = t / DUR * 2 * Math.PI; return `<line class="tick" x1="${50 + 36 * Math.cos(a)}" y1="${50 + 36 * Math.sin(a)}" x2="${50 + 48 * Math.cos(a)}" y2="${50 + 48 * Math.sin(a)}"/>` }).join('')}</svg><div class="t" id="clock">5:00</div></div>
   <div class="steps" id="steps"></div>
  </div>
+ <div id="curses">${curseBanner(st)}</div>
  <div id="enig">${hasVid ? (st.fx.dedaleUntil > Date.now() ? `<p class="hint cursed"><b>Labyrinthe de Dédale</b><br>La vidéo est perdue dans le labyrinthe pendant encore <span id="dedcd"></span> s.</p>` : `<video class="vid" id="qvid" src="${q.video}" autoplay muted playsinline></video><p class="enigme">Quelle œuvre du musée montre la suite de cette vidéo ?</p><button class="link" id="replay">Revoir la vidéo</button>`) : enigmeText(st, q)}</div>
  <div id="hints" style="display:grid;gap:8px"></div>
 </section>
 ${hasProof() ? `
 <section class="card">
- ${ph ? `<div class="thumbrow"><img src="${ph}" alt="Photo de l'objet"><button class="link" id="retake">Reprendre la photo</button></div>` : `<p class="tries">Sans photo : ce sera signalé à votre enseignant·e.</p>`}
- <h2><span class="stepno">2</span>${esc(q.question)}</h2>
+ <p class="small muted">Trouvez l'œuvre, puis répondez devant elle :</p>
+ <h2>${esc(q.question)}</h2>
  <div class="answer"><input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Votre réponse" placeholder="Votre réponse"><button class="btn" id="send">Valider</button></div>
  <p class="fmt">Réponse attendue : ${esc(q.format)}.${q.top ? ` <span style="color:var(--gold)">★ Bonus si votre réponse est très précise.</span>` : ''}</p>
  <p class="tries" id="tries"></p>
@@ -549,7 +567,7 @@ function updateQ(force) {
   const p = $('#prog'); p.setAttribute('stroke-dashoffset', String(263.9 * el / DUR)); p.classList.toggle('late', el >= H3);
   const lv = el >= H3 ? 3 : el >= H2 ? 2 : el >= H1 ? 1 : 0;
   const ded = st.fx.dedaleUntil > Date.now();
-  if (ded) { const d = $('#dedcd'); if (d) d.textContent = Math.ceil((st.fx.dedaleUntil - Date.now()) / 1000) }
+  if (ded) { const r = Math.ceil((st.fx.dedaleUntil - Date.now()) / 1000); const d = $('#dedcd'); if (d) d.textContent = r; const d2 = $('#dedcd2'); if (d2) d2.textContent = r }
   if (lastDed !== null && lastDed !== ded) { lastDed = ded; render(); return }
   lastDed = ded;
   if (lastLv !== lv || force) {
@@ -561,7 +579,7 @@ function updateQ(force) {
     if (lv >= 1 && hasVid && !ded) h.push(`<p class="hint"><b>Indice · L'énigme</b><br>« ${esc(q.enigme)} »</p>`);
     if (lv >= 2) h.push(`<p class="hint"><b>Indice 2 · L'œuvre</b><br>${esc(q.indice)}</p>`);
     if (lv >= 3 && st.fx.noJoker) h.push(`<p class="hint cursed"><b>Supplice de Tantale</b><br>Le joker est hors d'atteinte : tapez votre réponse.</p>`);
-    $('#hints').innerHTML = h.join('');
+    $('#hints').innerHTML = h.join(''); const cb = $('#curses'); if (cb) cb.innerHTML = curseBanner(st);
     const j = $('#joker'); if (j) j.hidden = lv < 3 || st.fx.noJoker;
     document.querySelectorAll('.opt').forEach(b => { b.disabled = st.qwrong.includes(st.opts[+b.dataset.k]) });
     const tr = $('#tries'); if (tr) tr.textContent = st.wrong.length ? `Refusé : ${st.wrong.map(w => '« ' + w + ' »').join(', ')}` : '';
@@ -608,7 +626,7 @@ function endHtml() {
  ${gs.map((g, i) => `<tr${g.gid === S.gid ? ' style="font-weight:700"' : ''}><td>${i + 1}</td><td>${esc(g.name)}${g.done ? '' : ' <span class="muted small">(en cours)</span>'}</td><td class="n"><b>${g.gloire || 0}</b></td><td class="n">${g.found}</td></tr>`).join('')}
  </tbody></table></div></section>
 <section class="card"><h2>Votre butin</h2>
- <div class="loot">${S.qs.map((st, i) => { const q = quiz(st.id); return `<figure>${PH[i] ? `<img src="${PH[i]}" alt="${esc(q.titre)}">` : `<div class="nophoto">Pas de photo</div>`}<figcaption><span>${esc(q.titre)}</span><b>${st.pts ? '+' + (st.pts + (st.bonus || 0)) + (st.bonus ? ' ★' : '') : '—'}</b></figcaption></figure>` }).join('')}${S.fin && S.fin.sent ? `<figure>${PH[N] ? `<img src="${PH[N]}" alt="${esc(FINALE.titre)}">` : `<div class="nophoto">Pas de photo</div>`}<figcaption><span>Finale : ${esc(FINALE.titre)}</span><b>+${S.fin.score}</b></figcaption></figure>` : ''}</div>
+ <div class="loot">${S.qs.map((st, i) => { const q = quiz(st.id); return `<figure><figcaption><span>${esc(q.titre)}</span><b>${st.pts ? '+' + (st.pts + (st.bonus || 0)) + (st.bonus ? ' ★' : '') : '—'}</b></figcaption></figure>` }).join('')}${S.fin && S.fin.sent ? `<figure><figcaption><span>Finale : ${esc(FINALE.titre)}</span><b>+${S.fin.score}</b></figcaption></figure>` : ''}</div>
 </section>
 <section class="card"><h2>Chronique des malédictions et bienfaits</h2>
  ${S.log.length ? `<div class="feed">${S.log.slice().reverse().map(l => `<div><span class="muted small">${new Date(l.t).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' })}</span> ${esc(l.text)}</div>`).join('')}</div>` : '<p class="muted">Aucune malédiction. Une chasse bien paisible !</p>'}
