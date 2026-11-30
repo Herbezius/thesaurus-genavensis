@@ -40,20 +40,22 @@
  let cur = q.get('scene') || SCENES[0].id, t0 = Date.now() - (parseFloat(q.get('t')) || 0) * 1000;
  const frozen = q.has('freeze');
  function play(id, at = 0) {
-  if (id !== cur) paid = false; cur = id; t0 = Date.now() - at * 1000; const sc = SCENES.find(x => x.id === id);
+  if (id !== cur) paid = false; cur = id; const sc = SCENES.find(x => x.id === id), k = window.TGScenes.k(sc); t0 = Date.now() - at / k * 1000;
   $('#pick').innerHTML = SCENES.map(x => `<button data-s="${x.id}" aria-pressed="${x.id === id}">${esc(x.nom)}</button>`).join('');
   $('#pick').querySelectorAll('button').forEach(b => b.onclick = () => play(b.dataset.s));
   $('#stage').innerHTML = window.TGScenes.html(id, at);
   $('#name').textContent = sc.nom;
   $('#fact').innerHTML = `<h3>Le savais-tu ?</h3><p>${esc(sc.fact)}</p>${sc.voir ? `<p class="voir">À voir au musée : ${esc(sc.voir)}.</p>` : ''}<h3>Question flash</h3><p>${esc(sc.flash.q)}</p><p class="voir">Réponse : ${esc(sc.flash.ok)} · autres choix : ${sc.flash.bad.map(esc).join(', ')}</p>`;
+  window.TGScenes.slow(document.querySelector('#stage .sc'), k);
   if (frozen) document.querySelectorAll('#stage *').forEach(e => e.style.animationPlayState = 'paused');
   tick();
  }
  function tick() {
-  const sc = SCENES.find(x => x.id === cur), el = frozen ? (parseFloat(q.get('t')) || 0) : Math.min(sc.dur, (Date.now() - t0) / 1000);
+  const sc = SCENES.find(x => x.id === cur), k = window.TGScenes.k(sc), el = frozen ? (parseFloat(q.get('t')) || 0) : Math.min(sc.dur, (Date.now() - t0) / 1000 * k);
+  window.TGScenes.slow(document.querySelector('#stage .sc'), k);
   let txt = ''; for (const [s, c] of sc.captions) if (el >= s) txt = c; if (paid && sc.paidCaption) txt = sc.paidCaption;
   payBtn.hidden = !(sc.obole && !paid && el < sc.payAt);
-  $('#sccap').textContent = txt; $('#cd').textContent = Math.max(0, Math.ceil(sc.dur - el)) + ' s';
+  $('#sccap').textContent = txt; $('#cd').textContent = Math.max(0, Math.ceil((sc.dur - el) / k)) + ' s';
   window.TGScenes.tick(cur, el, document.querySelector('#stage .sc'));
  }
  let paid = false;

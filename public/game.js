@@ -46,7 +46,7 @@ async function sync() {
   } catch (e) {
     B.ok = false;
     if (e.status === 403 || e.status === 404) { B.gone = e.message }
-  } finally { syncing = false; drawBoard(); if (!$('#temple').hidden) drawTemple(true) }
+  } finally { syncing = false; drawBoard(); if (!$('#temple').hidden) drawTemple(true); drawRank() }
 }
 setInterval(sync, SYNC_MS);
 
@@ -126,7 +126,7 @@ function incoming(c) {
   const nom = (c.zeus ? 'Foudre de Zeus : ' : '') + (CURSES[c.type]?.nom || c.type);
   const from = c.zeus ? 'envoyée par Zeus en personne' : c.reflected ? `renvoyée par le Miroir de ${c.fromName}` : `lancée par ${c.fromName}`;
   if (S.screen === 'end') { addLog('recv', `${nom} (${from}) — sans effet, chasse terminée`); return }
-  if (c.zeus) { addLog('recv', `${nom} (${from})${c.reason ? ' — motif : ' + c.reason : ''}`); toast(`Zeus vous foudroie ! ${CURSES[c.type].nom}.${c.reason ? ' Motif : ' + c.reason + '.' : ''}`, true); applyCurse(c.type, 'Zeus', c.reason, c.scene); return }
+  if (c.zeus) { splash({ zeus: true, type: c.type, reason: c.reason, scene: c.scene }); addLog('recv', `${nom} (${from})${c.reason ? ' — motif : ' + c.reason : ''}`); toast(`Zeus vous foudroie ! ${CURSES[c.type].nom}.${c.reason ? ' Motif : ' + c.reason + '.' : ''}`, true); applyCurse(c.type, 'Zeus', c.reason, c.scene); return }
   if (S.prot.egide) {
     S.prot.egide = 0; addLog('blocked', `${nom} ${from} : bloquée par l'Égide`);
     toast(`L'Égide d'Athéna bloque ${nom} de ${c.fromName} !`);
@@ -139,9 +139,33 @@ function incoming(c) {
     api('curse', { ...ident(), type: c.type, target: c.from, reflect: true }).catch(() => {});
     return;
   }
-  addLog('recv', `${nom} (${from})`);
+  addLog('recv', `${nom} (${from})${c.msg ? ' — « ' + c.msg + ' »' : ''}`);
+  splash({ from: c.fromName, type: c.type, msg: c.msg, reflected: c.reflected });
   applyCurse(c.type, c.fromName);
 }
+const TANTALE_S = 30, SPHINX_INTRO = 5000;
+const SPHINX_SVG = `<div class="sc-bg" style="background:radial-gradient(circle at 50% 30%,#f7d58a,#c9893a 45%,#5a2f1a 100%)"></div>
+<svg class="sc-svg" viewBox="0 0 200 300" aria-hidden="true">
+  <circle cx="150" cy="60" r="22" fill="#fff2c4" opacity=".85"/>
+  <path d="M0 214 L40 170 L80 214 Z" fill="#b5763a" opacity=".6"/><path d="M150 214 L178 182 L206 214 Z" fill="#b5763a" opacity=".5"/>
+  <rect x="0" y="212" width="200" height="88" fill="#d9a35c"/><path d="M0 232 q50 -8 100 0 t100 0" stroke="#c48a45" stroke-width="2" fill="none"/>
+  <g class="sx-wingL"><path d="M86 150 Q30 90 18 120 Q40 120 44 134 Q24 140 32 156 Q56 146 86 166 Z" fill="#e8b830" stroke="#a87a10" stroke-width="2"/>
+    <path d="M40 126 Q60 140 82 154 M38 146 Q60 152 82 162" stroke="#a87a10" stroke-width="1.5" fill="none"/></g>
+  <g class="sx-wingR"><path d="M114 150 Q170 90 182 120 Q160 120 156 134 Q176 140 168 156 Q144 146 114 166 Z" fill="#e8b830" stroke="#a87a10" stroke-width="2"/>
+    <path d="M160 126 Q140 140 118 154 M162 146 Q140 152 118 162" stroke="#a87a10" stroke-width="1.5" fill="none"/></g>
+  <path d="M56 214 Q52 176 80 164 L124 164 Q150 170 150 214 Z" fill="#c98a3c" stroke="#7a4a1a" stroke-width="2.5"/><path d="M70 196 Q92 186 112 192 M120 182 Q134 190 140 204" stroke="#9a6224" stroke-width="2" fill="none"/>
+  <path class="sx-tail" d="M150 206 Q176 200 172 176 Q170 166 178 160" stroke="#b97c34" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M46 216 h34 v-10 q-17 -8 -34 0 z M118 216 h34 v-10 q-17 -8 -34 0 z" fill="#b97a30" stroke="#7a4a1a" stroke-width="2"/><path d="M52 214 v-5 M58 214 v-6 M64 214 v-6 M124 214 v-5 M130 214 v-6 M136 214 v-6" stroke="#7a4a1a" stroke-width="1.5"/>
+  <path d="M82 166 L82 136 Q100 124 118 136 L118 166 Z" fill="#f2c9a5"/>
+  <path d="M78 104 Q76 136 84 150 L116 150 Q124 136 122 104 Z" fill="#1f3a8a"/><path d="M82 108 h36 M81 118 h38 M81 128 h38 M82 138 h36" stroke="#e8b830" stroke-width="3"/>
+  <circle cx="100" cy="104" r="20" fill="#f2c9a5"/>
+  <path d="M78 98 Q100 70 122 98 L122 104 L78 104 Z" fill="#1f3a8a"/><path d="M80 92 h40" stroke="#e8b830" stroke-width="3"/><circle cx="100" cy="82" r="4" fill="#e8b830"/>
+  <g class="sx-eyes"><ellipse cx="92" cy="106" rx="3.2" ry="2.4" fill="#2a1a10"/><ellipse cx="108" cy="106" rx="3.2" ry="2.4" fill="#2a1a10"/><circle cx="92" cy="106" r="1" fill="#ffe27a"/><circle cx="108" cy="106" r="1" fill="#ffe27a"/></g>
+  <path d="M86 101 l9 2 M114 101 l-9 2" stroke="#2a1a10" stroke-width="2" stroke-linecap="round"/>
+  <path class="sx-mouth" d="M94 116 Q100 119 106 116" stroke="#8a3a3a" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <text class="sx-q" x="100" y="58" text-anchor="middle" font-family="Marcellus, Georgia, serif" font-size="44" fill="#fff" stroke="#5a2f1a" stroke-width="2" paint-order="stroke">?</text>
+</svg>`;
+function splash(o) { S.queue = S.queue || []; S.queue.push({ kind: 'splash', ...o, dur: o.zeus ? 4500 : 4000 }); buzz(o.zeus ? [500, 80, 200, 80, 500] : [200, 80, 200]); save() }
 function applyBoon(c) {
   const who = c.zeus ? 'Zeus' : c.fromName, st = cur(), inQ = S.screen === 'q' && st && st.t0;
   let msg;
@@ -186,11 +210,11 @@ function applyCurse(type, fromName, reason, sceneId) {
     if (type === 'sphinx') { const sq = SPHINX[Math.floor(Math.random() * SPHINX.length)]; item.q = SPHINX.indexOf(sq); item.opts = shuffle([sq.ok, ...sq.bad]); item.wrong = []; item.lockUntil = 0 }
     S.queue.push(item); save(); showOverlay(); return;
   }
-  if (S.screen === 'final' && ['dedale', 'brouillard', 'tantale'].includes(type)) { addLog('recv', `${nom} (${fromName}) — sans effet pendant l'épreuve finale`); save(); return }
+  if (S.screen === 'final' && ['dedale', 'brouillard'].includes(type)) { addLog('recv', `${nom} (${fromName}) — sans effet pendant l'épreuve finale`); save(); return }
   const mark = () => { st.fx.by = { ...(st.fx.by || {}), [type]: fromName } }, later = () => { S.pending[type] = fromName || 'un groupe' };
   if (type === 'dedale') { if (inQ) { st.fx.dedaleUntil = Date.now() + 60000; mark() } else later() }
   if (type === 'brouillard') { if (inQ && elapsed() < H1) { st.fx.noSalle = true; mark() } else later() }
-  if (type === 'tantale') { if (inQ && elapsed() < H3) { st.fx.noJoker = true; mark() } else later() }
+  if (type === 'tantale') { S.queue.push({ kind: 'tantale', from: fromName, reason, dur: TANTALE_S * 1000 }); save(); showOverlay(); buzz([100, 50, 100]); return }
   toast(`${nom} ! Lancée par ${fromName}. ${CURSES[type].court}${inQ ? '' : ' à la prochaine énigme'}.${reason ? ' Motif : ' + reason + '.' : ''}`, true);
   buzz([100, 50, 100, 50, 100]); save(); if (S.screen === 'q') updateQ(true); else render();
 }
@@ -200,24 +224,58 @@ function showOverlay() {
   const ov = $('#ov'), it = (S.queue || [])[0];
   if (!it) { ov.hidden = true; ov.innerHTML = ''; return }
   ov.hidden = false;
+  if (it.kind === 'tantale') {
+    if (!it.started) { it.started = Date.now(); save() }
+    ov.innerHTML = `<div class="overlay tantale-ov"><div class="ov">
+      <h2>Supplice de Tantale</h2><p>${it.from === 'Zeus' ? 'Zeus vous condamne' : `${esc(it.from)} vous condamne`} au supplice de Tantale : attrapez le bouton « Continuer »… s'il se laisse faire.${it.reason ? ` <span style="color:#ffd27a">Motif : ${esc(it.reason)}</span>` : ''}</p>
+      <svg class="tant-svg" viewBox="0 0 200 120" aria-hidden="true">
+        <rect x="0" y="78" width="200" height="42" fill="#2f6f9a"/><path d="M0 80 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" stroke="#9fd0f0" stroke-width="2" fill="none" class="tant-wave"/>
+        <path d="M150 0 Q140 30 118 44" stroke="#5a3a22" stroke-width="4" fill="none"/>
+        <g class="tant-branch"><path d="M118 44 q-8 6 -16 4" stroke="#5a3a22" stroke-width="3" fill="none"/><circle cx="100" cy="52" r="7" fill="#c8261f"/><circle cx="110" cy="56" r="6" fill="#e8761f"/><path d="M104 40 q8 -6 14 0 q-8 4 -14 0" fill="#4f9a4a"/></g>
+        <g><rect x="68" y="66" width="22" height="24" rx="8" fill="#e0b08a"/><circle cx="79" cy="56" r="11" fill="#e0b08a"/><path d="M69 52 q10 -12 20 0" fill="#6b4a2a"/><circle cx="83" cy="55" r="1.4" fill="#222"/><path d="M80 62 q3 2 6 -1" stroke="#7a3a3a" stroke-width="1.4" fill="none"/>
+          <path class="tant-arm" d="M88 72 Q96 62 98 56" stroke="#e0b08a" stroke-width="6" fill="none" stroke-linecap="round"/></g>
+      </svg>
+      <p class="small" style="color:#d9c8e6;margin:0">Tantale, puni par les dieux, avait faim et soif pour l'éternité : les fruits s'éloignaient dès qu'il tendait la main, l'eau baissait dès qu'il se penchait pour boire.</p>
+      <div class="tant-zone" id="tzone"><button class="btn gold" id="tbtnc">Continuer</button></div>
+      <p class="small" style="margin:0;color:#d9c8e6">Votre chrono continue. <b id="tcd" style="color:#ffd27a"></b></p>
+    </div></div>`;
+    const z = $('#tzone'), b = $('#tbtnc'), cursed = () => Date.now() - it.started < it.dur;
+    const flee = () => { if (!cursed()) return; const W = z.clientWidth - b.offsetWidth, H = z.clientHeight - b.offsetHeight; b.style.left = Math.round(Math.random() * W) + 'px'; b.style.top = Math.round(Math.random() * H) + 'px'; b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop') };
+    b.style.left = Math.round((z.clientWidth - b.offsetWidth) / 2) + 'px'; b.style.top = Math.round((z.clientHeight - b.offsetHeight) / 2) + 'px';
+    ['pointerenter', 'pointerdown', 'touchstart'].forEach(ev => b.addEventListener(ev, e => { if (cursed()) { e.preventDefault(); flee() } }, { passive: false }));
+    z.addEventListener('pointermove', e => { if (!cursed()) return; const r = b.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); if (Math.hypot(dx, dy) < 80) flee() });
+    b.onclick = e => { if (cursed()) { e.preventDefault(); flee(); return } if (S.queue[0] !== it) return; S.queue.shift(); addLog('recv', 'Supplice de Tantale terminé : bouton attrapé !'); save(); showOverlay(); if (S.screen === 'q') updateQ(true) };
+    return;
+  }
+  if (it.kind === 'splash') {
+    if (!it.shown) { it.shown = Date.now(); save() }
+    const C = CURSES[it.type] || {}, sc = it.scene && scene(it.scene);
+    const what = sc ? sc.nom : C.nom || 'une malédiction';
+    ov.innerHTML = it.zeus ? `<div class="overlay splash zeus" id="splash"><div class="bolt" aria-hidden="true"><svg viewBox="0 0 100 200"><path d="M62 0 L22 104 L48 104 L30 200 L82 80 L54 80 L74 0 Z"/></svg></div>
+        <div class="sp-in"><div class="sp-k">Zeus vous foudroie !</div><div class="sp-t">${esc(what)}</div>${it.reason ? `<div class="sp-m">Motif : ${esc(it.reason)}</div>` : ''}</div></div>`
+      : `<div class="overlay splash" id="splash"><div class="sp-in"><div class="sp-k">${it.reflected ? `Le Miroir de ${esc(it.from)} vous renvoie votre sort !` : `${esc(it.from)} vous envoie…`}</div>
+        <div class="sp-t">${esc(what)}</div>${it.msg ? `<div class="bubble">« ${esc(it.msg)} »<span>— ${esc(it.from)}</span></div>` : ''}</div></div>`;
+    return;
+  }
   if (it.kind === 'scene') {
     const sc = scene(it.scene) || SCENES[0];
     if (!it.started) { it.started = Date.now(); save(); buzz([400, 100, 400]) }
-    const el = (Date.now() - it.started) / 1000;
-    if (it.phase === 'play' && el >= sc.dur) { it.phase = 'fact'; save() }
+    const el = (Date.now() - it.started) / 1000, hasV0 = VID[sc.video], k = hasV0 ? 1 : window.TGScenes.k(sc), total = hasV0 ? sc.dur : window.TGScenes.total(sc);
+    if (it.phase === 'play' && el >= total) { it.phase = 'fact'; save() }
     if (it.phase === 'play') {
       const hasV = VID[sc.video];
       ov.innerHTML = `<div class="overlay"><div class="ov">
         <h2>${esc(sc.nom)}</h2><p>${it.from === 'Zeus' ? 'Zeus en personne vous retient !' : `Envoyé par ${esc(it.from)}.`}${it.reason ? ` <span style="color:#ffd27a">Motif : ${esc(it.reason)}</span>` : ''}</p>
         ${sc.obole && !it.paid && el < sc.payAt ? `<button class="btn gold" id="scpay" ${S.sesterces < sc.obole ? 'disabled' : ''}>Payer l'obole : ${sc.obole} sesterces pour traverser tout de suite</button><p class="small" id="scpoor" style="color:#ffb4ab;margin:0" hidden></p>` : ''}
-        ${hasV ? `<video class="sc-video" id="scv" src="${sc.video}" autoplay muted playsinline></video>` : window.TGScenes.html(sc.id, el)}
+        ${hasV ? `<video class="sc-video" id="scv" src="${sc.video}" autoplay muted playsinline></video>` : window.TGScenes.html(sc.id, el * k)}
         <div class="sc-cap" id="sccap" aria-live="polite"></div>
         <div class="sc-meta"><span>${sc.obole ? 'Payez ou attendez : votre chrono continue.' : 'Impossible de passer : votre chrono continue.'}</span><span class="cd" id="ovcd"></span></div>
         ${hasV ? '<button class="btn ghost sm" id="scsound" style="color:#f0c9e6;border-color:#f0c9e6">Activer le son (écouteurs)</button>' : ''}
       </div></div>`;
       if (it.paid) { const r = $('#ov .sc'); if (r) r.classList.add('paid') }
+      window.TGScenes.slow($('#ov .sc'), k);
       const pay = $('#scpay'); if (pay) pay.onclick = () => { const now = (Date.now() - it.started) / 1000; if (it.paid || S.sesterces < sc.obole || now >= sc.payAt) return;
-        S.sesterces -= sc.obole; it.paid = true; it.started = Date.now() - sc.payAt * 1000; addLog('spend', `Obole payée à Charon : −${sc.obole} sesterces`); save(); sync(); showOverlay() };
+        S.sesterces -= sc.obole; it.paid = true; it.started = Date.now() - sc.payAt * 1000 / k; addLog('spend', `Obole payée à Charon : −${sc.obole} sesterces`); save(); sync(); showOverlay() };
       const v = $('#scv'); if (v) { try { v.currentTime = Math.min(el, sc.dur - .5) } catch (e) {} }
       const sb = $('#scsound'); if (sb) sb.onclick = () => { v.muted = false; v.play().catch(() => {}); sb.hidden = true };
       tickScene(it, sc);
@@ -236,6 +294,15 @@ function showOverlay() {
     }
   } else if (it.kind === 'sphinx') {
     const sq = SPHINX[it.q], v = CURSES.sphinx.video;
+    if (!it.started) { it.started = Date.now(); save() }
+    if (Date.now() - it.started < SPHINX_INTRO) {
+      ov.innerHTML = `<div class="overlay sphinx-ov"><div class="ov">
+        <div class="sc sphinx-sc"><div class="sc-cam">${SPHINX_SVG}</div><div class="sc-vig"></div></div>
+        <div class="sc-cap cap-in">« Halte, voyageurs ! Nul ne passe sans répondre à mon énigme. »</div>
+        <p style="margin:6px 0 0">${it.from === 'Zeus' ? 'Zeus' : esc(it.from)} vous envoie le Sphinx.</p></div></div>`;
+      it.intro = true; return;
+    }
+    it.intro = false;
     ov.innerHTML = `<div class="overlay"><div class="ov"><h2>Énigme du Sphinx</h2><p>${esc(it.from)} a envoyé le Sphinx. Répondez juste pour passer !</p>${it.reason ? `<p style="color:#ffd27a">Motif : ${esc(it.reason)}</p>` : ''}
       ${VID[v] ? `<video src="${v}" autoplay muted playsinline loop style="max-height:30vh"></video>` : ''}
       <p style="font-size:20px">${esc(sq.q)}</p>
@@ -251,21 +318,25 @@ function showOverlay() {
     ov.innerHTML = `<div class="overlay"><div class="ov"><h2>Boîte de Pandore</h2><p>${esc(it.from)} vous a envoyé une boîte mystérieuse…</p>${it.reason ? `<p style="color:#ffd27a">Motif : ${esc(it.reason)}</p>` : ''}
       ${VID[v] ? `<video src="${v}" autoplay muted playsinline style="max-height:40vh"></video>` : ''}
       ${reveal ? `<p style="font-size:22px">${esc(txt)}</p><button class="btn gold" id="ovok">Continuer</button>` : `<div class="cd">…</div>`}</div></div>`;
-    if (reveal) $('#ovok').onclick = () => { S.queue.shift(); save(); if (r.curse) applyCurse(r.curse, it.from + ' (Pandore)', it.reason); else { render(); showOverlay() } };
+    if (reveal) $('#ovok').onclick = () => { if (S.queue[0] !== it) return; S.queue.shift(); save(); showOverlay(); if (r.curse) applyCurse(r.curse, it.from + ' (Pandore)', it.reason, null, true); else render() };
   }
 }
 function tickOverlay() {
   const it = S.queue && S.queue[0]; if (!it) return;
+  if (it.kind === 'tantale') { const rem = Math.ceil((it.dur - (Date.now() - it.started)) / 1000), cd = $('#tcd'); if (cd) cd.textContent = rem > 0 ? `Le bouton s'enfuit encore ${rem} s` : 'Vous pouvez l\'attraper !'; if (rem <= 0) { const b = $('#tbtnc'); if (b && !b.classList.contains('caught')) { b.classList.add('caught'); b.textContent = 'Continuer, enfin !' } } }
+  if (it.kind === 'splash') { if (!it.shown) showOverlay(); else if (Date.now() - it.shown > it.dur) { S.queue.shift(); save(); showOverlay(); if (S.screen === 'q') updateQ(true) } return }
   if ($('#ov').hidden) showOverlay();
-  if (it.kind === 'scene' && it.phase === 'play') { const sc = scene(it.scene) || SCENES[0]; if ((Date.now() - it.started) / 1000 >= sc.dur) { it.phase = 'fact'; save(); showOverlay() } else tickScene(it, sc) }
+  if (it.kind === 'scene' && it.phase === 'play') { const sc = scene(it.scene) || SCENES[0]; if ((Date.now() - it.started) / 1000 >= (VID[sc.video] ? sc.dur : window.TGScenes.total(sc))) { it.phase = 'fact'; save(); showOverlay() } else tickScene(it, sc) }
+  if (it.kind === 'sphinx' && it.intro && Date.now() - it.started >= SPHINX_INTRO) { showOverlay(); return }
   if (it.kind === 'sphinx') { const l = $('#ovlock'), rem = Math.ceil((it.lockUntil - Date.now()) / 1000); if (l) { l.hidden = rem <= 0; l.textContent = `Faux ! Le Sphinx vous bloque encore ${rem} s.` } }
   if (it.kind === 'pandore' && !$('#ovok') && Date.now() - it.opened > 3500) showOverlay();
 }
 
 function tickScene(it, sc) {
-  const el = (Date.now() - it.started) / 1000, cap = $('#sccap'), cd = $('#ovcd');
-  if (cd) cd.textContent = Math.max(0, Math.ceil(sc.dur - el)) + ' s';
-  if (cap) { let t = ''; for (const [s, txt] of sc.captions) if (el >= s) t = txt; if (it.paid && sc.paidCaption) t = sc.paidCaption; if (cap.textContent !== t) cap.textContent = t }
+  const real = (Date.now() - it.started) / 1000, hv = VID[sc.video], k = hv ? 1 : window.TGScenes.k(sc), total = hv ? sc.dur : window.TGScenes.total(sc), el = real * k, cap = $('#sccap'), cd = $('#ovcd');
+  if (cd) cd.textContent = Math.max(0, Math.ceil(total - real)) + ' s';
+  if (cap) { let t = ''; for (const [s, txt] of sc.captions) if (el >= s) t = txt; if (it.paid && sc.paidCaption) t = sc.paidCaption; if (cap.textContent !== t) { cap.textContent = t; cap.classList.remove('cap-in'); void cap.offsetWidth; cap.classList.add('cap-in') } }
+  window.TGScenes.slow(document.querySelector('#ov .sc'), k);
   const pay = $('#scpay'); if (pay) { if (el >= sc.payAt) { pay.remove(); const n = $('#scpoor'); if (n) n.remove() } else { const poor = S.sesterces < sc.obole; pay.disabled = poor; const n = $('#scpoor'); if (n) { n.hidden = !poor; n.textContent = `Il vous faut ${sc.obole} sesterces : vous n'en avez que ${S.sesterces}. Sinon, vous attendrez.` } } }
   window.TGScenes.tick(sc.id, el, document.querySelector('#ov .sc'));
 }
@@ -326,7 +397,26 @@ function bindFinal() {
 
 /* ---------- Temple ---------- */
 let T = { sel: null, target: null, msg: '' };
-function openTemple() { T = { sel: null, target: null, msg: '', arianeConfirm: false }; $('#temple').hidden = false; drawTemple() }
+function openTemple(target) { T = { sel: null, target: typeof target === 'string' ? target : null, msg: '', arianeConfirm: false }; closeRank(); $('#temple').hidden = false; drawTemple() }
+/* ---------- classement ---------- */
+function progress(g) { const tot = (g.total || N) + 1; return g.done || g.status === 'end' ? 100 : Math.round(100 * Math.min(tot, (g.idx || 0) + (g.status === 'res' ? 1 : 0)) / tot) }
+function openRank() { $('#rank').hidden = false; drawRank() }
+function closeRank() { const r = $('#rank'); if (r) { r.hidden = true; r.innerHTML = '' } }
+function drawRank() {
+  const el = $('#rank'); if (!el || el.hidden) return;
+  const gs = (B.groups || []).slice().sort((a, b) => (b.gloire || 0) - (a.gloire || 0) || progress(b) - progress(a));
+  const where = g => g.done || g.status === 'end' ? 'Chasse terminée' : g.status === 'final' ? 'Épreuve finale' : `Énigme ${Math.min((g.idx || 0) + 1, g.total || N)} sur ${g.total || N}`;
+  el.innerHTML = `<div class="overlay" style="background:rgba(10,14,13,.88);color:inherit"><div class="ov" style="text-align:left"><section class="card">
+    <div class="top"><h2>Classement</h2><button class="btn ghost sm" id="rclose">Fermer</button></div>
+    <p class="small muted">Classé à la gloire. La barre montre l'avancement dans la chasse, finale comprise.</p>
+    <ol class="rank">${gs.map((g, i) => { const me = g.gid === S.gid, why = me ? '' : curseBlock(g), pct = progress(g);
+      return `<li class="${me ? 'me' : ''}"><span class="pos">${i + 1}</span><div class="who"><b>${esc(g.name)}${me ? ' (vous)' : ''}</b>
+        <span class="small muted">${where(g)} · ${g.gloire || 0} gloire · ${g.sesterces} S${g.protections && g.protections.egide ? ' · Égide' : ''}${g.protections && g.protections.miroir ? ' · Miroir' : ''}</span>
+        <span class="bar"><i style="width:${pct}%"></i></span><span class="small">${pct} %${why ? ` · ${why}` : ''}</span></div>
+        ${me ? '' : `<button class="btn curse sm" data-rt="${g.gid}" ${why || (B.meta && B.meta.cursesOn === false) ? 'disabled' : ''}>Maudire</button>`}</li>` }).join('')}</ol></section></div></div>`;
+  $('#rclose').onclick = closeRank;
+  el.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => openTemple(b.dataset.rt));
+}
 function closeTemple() { $('#temple').hidden = true; $('#temple').innerHTML = '' }
 function arianeWhy() {
   const o = OBJETS.ariane, used = S.ariane || 0, st = cur();
@@ -386,6 +476,8 @@ function drawTemple(soft) {
        <span class="n">${esc(c.nom)}</span><span class="p">${c.prix} S</span><span class="d">${esc(c.desc)}</span></button>`).join('')}</div>
     ${T.sel && !T.sel.startsWith('b:') ? `<div class="eyebrow">Cible</div>
      <div class="targets">${others.length ? others.map(g => { const why = curseBlock(g); return `<button data-t="${g.gid}" aria-pressed="${T.target === g.gid}" ${why ? 'disabled' : ''}>${esc(g.name)}${why ? ` <span class="small">(${why})</span>` : ''}</button>` }).join('') : '<p class="muted small">Aucun autre groupe pour l\'instant.</p>'}</div>
+     <label class="small" for="cword" style="display:block;margin:10px 0 4px">Un mot pour vos victimes (facultatif, visible aussi par l'enseignant·e)</label>
+     <input type="text" id="cword" maxlength="60" autocomplete="off" placeholder="Ex. : Bon courage dans le labyrinthe !" value="${esc(T.word || '')}" style="width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line,#ccc);margin-bottom:10px">
      <button class="btn curse" id="cast" ${T.target ? '' : 'disabled'}>Lancer ${esc(CURSES[T.sel].nom)}</button>` : ''}
     ${T.msg ? `<p class="err">${esc(T.msg)}</p>` : ''}
     ${meta.boonsOn !== false ? `<div class="eyebrow">Bienfaits pour un autre groupe</div>
@@ -415,10 +507,11 @@ function drawTemple(soft) {
   };
   el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { T.target = b.dataset.t; T.msg = ''; drawTemple() });
   el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = PROTECTIONS[b.dataset.p]; if (S.prot[b.dataset.p] || S.sesterces < p.prix) return; S.sesterces -= p.prix; S.prot[b.dataset.p] = 1; addLog('buy', `Achat : ${p.nom}`); save(); toast(`${p.nom} active.`); drawTemple(); drawBoard(); sync() });
+  const cw = $('#cword'); if (cw) cw.oninput = () => { T.word = cw.value };
   const cast = $('#cast'); if (cast) cast.onclick = async () => {
     const c = CURSES[T.sel]; if (S.sesterces < c.prix) return; cast.disabled = true; cast.textContent = 'Envoi…';
     try {
-      await api('curse', { ...ident(), type: T.sel, target: T.target });
+      await api('curse', { ...ident(), type: T.sel, target: T.target, msg: (T.word || '').trim() });
       const tn = (B.groups.find(g => g.gid === T.target) || {}).name || '?';
       S.sesterces -= c.prix; S.lt = T.target; addLog('sent', `${c.nom} lancée sur ${tn}`); save();
       closeTemple(); toast(`${c.nom} lancée sur ${tn} !`, true); render(); sync();
@@ -450,7 +543,7 @@ function boardHtml() {
   </div>`).join('')}</div>${B.ok ? '' : '<p class="net">Réseau perdu : le jeu continue, synchronisation dès le retour du réseau.</p>'}`;
 }
 function drawBoard() { const el = $('#boardwrap'); if (el) el.innerHTML = boardHtml(); const tb = $('#tbtn'); if (tb) tb.textContent = `Temple · ${S.sesterces} S`; const gl = $('#glo'); if (gl) gl.textContent = `${S.gloire || 0} gloire` }
-const topBar = () => `<div class="top"><span class="pill v">Énigme ${Math.min(S.i + 1, N)} / ${N}</span><span class="pill" id="glo">${S.gloire || 0} gloire</span><button class="btn curse sm" id="tbtn">Temple · ${S.sesterces} S</button></div><div id="boardwrap">${boardHtml()}</div>
+const topBar = () => `<div class="top"><span class="pill v">Énigme ${Math.min(S.i + 1, N)} / ${N}</span><span class="pill" id="glo">${S.gloire || 0} gloire</span><button class="btn ghost sm" id="rbtn">Classement</button><button class="btn curse sm" id="tbtn">Temple · ${S.sesterces} S</button></div><div id="boardwrap">${boardHtml()}</div>
 ${S.prot.egide || S.prot.miroir ? `<div class="prot">${S.prot.egide ? '<span class="badge">Égide d\'Athéna active</span>' : ''}${S.prot.miroir ? '<span class="badge">Miroir de Persée actif</span>' : ''}</div>` : ''}
 ${Object.keys(S.pending || {}).filter(k => CURSES[k]).length ? `<p class="small" style="color:var(--curse)">Malédiction en attente pour la prochaine énigme : ${Object.keys(S.pending).filter(k => CURSES[k]).map(k => CURSES[k].nom).join(', ')}</p>` : ''}
 ${S.pending && S.pending.apollon ? '<p class="small" style="color:var(--verd)">Faveur d\'Apollon en attente : la salle de votre prochaine énigme sera révélée d\'emblée.</p>' : ''}`;
@@ -646,7 +739,7 @@ function bind() {
       catch (err) { e.hidden = false; e.textContent = err.message; go.disabled = false; go.textContent = 'Entrer dans la partie' } };
   }
   const on = (id, f) => { const el = $('#' + id); if (el) el.onclick = f };
-  on('tbtn', openTemple); on('begin', begin); on('shoot', takePhoto); on('retake', takePhoto); on('send', submitFree); on('next', next);
+  on('tbtn', openTemple); on('rbtn', openRank); on('begin', begin); on('shoot', takePhoto); on('retake', takePhoto); on('send', submitFree); on('next', next);
   on('replay', () => { const v = $('#qvid'); if (v) { v.currentTime = 0; v.play() } });
   const np = $('#nophoto'); if (np) np.onclick = () => noPhoto(np);
   const ans = $('#ans'); if (ans) ans.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitFree() } });

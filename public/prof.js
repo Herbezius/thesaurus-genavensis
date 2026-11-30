@@ -140,7 +140,7 @@ function fillLive() {
   const fb = $('#finbox'); if (fb && !fb.contains(document.activeElement)) { const fin = BD.groups.filter(g => g.final && (g.final.sent || g.status === 'final'));
     fb.innerHTML = `<h2>Épreuve finale : ${esc(FINALE.titre)}</h2><p class="small muted">${esc(FINALE.salle)} · tous les groupes s'y retrouvent après leur 8e énigme : 4 questions sur le tableau, puis une question finale sur toute la visite (6 choix chacune ; la réponse la plus précise rapporte un bonus ★). Quand tout le monde a fini, reprenez la question finale ensemble devant le tableau.</p>` +
       (fin.length ? fin.map(g => `<div class="rep"><div><b>${esc(g.name)}</b> <span class="muted small">${g.final.sent ? `terminé · +${g.final.score} gloire` : `en cours (question ${Math.max(0, g.final.step)}/${FINALE.mcq.length})`}</span></div></div>`).join('') : '<p class="muted small">Aucun groupe n\'a encore atteint la finale.</p>') }
-  $('#feed').innerHTML = BD.curses.length ? BD.curses.map(c => `<div><span class="muted small">${hm(c.ts)}</span> <b>${c.zeus ? 'Zeus' : esc(c.fromName)}</b> → <b>${esc(c.toName)}</b> : ${nomOf(c)}${c.reason ? ` <span class="small muted">(${esc(c.reason)})</span>` : ''}</div>`).join('') : '<p class="muted">Rien pour l\'instant.</p>';
+  $('#feed').innerHTML = BD.curses.length ? BD.curses.map(c => `<div><span class="muted small">${hm(c.ts)}</span> <b>${c.zeus ? 'Zeus' : esc(c.fromName)}</b> → <b>${esc(c.toName)}</b> : ${nomOf(c)}${c.reason ? ` <span class="small muted">(${esc(c.reason)})</span>` : ''}${c.msg ? ` <span class="small">« ${esc(c.msg)} »</span>` : ''}</div>`).join('') : '<p class="muted">Rien pour l\'instant.</p>';
 }
 async function zeus(gid, v, motif) {
   if (!v) { toast('Choisissez d\'abord une action.'); return }

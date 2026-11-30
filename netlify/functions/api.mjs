@@ -155,7 +155,7 @@ const routes = {
       const wait = Math.ceil((graceMs(target.idx) - (now - target.qStart)) / 1000);
       return fail(`${target.name} vient de commencer son énigme : patientez encore ${wait} s.`);
     }
-    const c = { ...base, type };
+    const c = { ...base, type, msg: clean(b.msg, 60) || undefined };
     await Promise.all([
       s.setJSON(k.curse(target.gid, c.id), c),
       s.setJSON(k.lt(g.gid), { target: target.gid, ts: now }),

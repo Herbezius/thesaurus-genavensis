@@ -586,8 +586,12 @@ const TICK = {
   cresus(el, root) { const h = root.querySelector('[data-k=happy]'), s = root.querySelector('[data-k=sad]'); if (h && s) { const sad = el >= 11; h.style.display = sad ? 'none' : ''; s.style.display = sad ? '' : 'none' } root.classList.toggle('sad', el >= 11) },
 };
 
+const MIN = 30; // durée minimale d'une scène, en secondes réelles : les scènes plus courtes sont jouées au ralenti
 window.TGScenes = {
-  html(id, el) { const f = ART[id]; return `<div class="sc" style="--el:${el.toFixed(2)}s">${f ? f() : ''}</div>` },
+  html(id, el) { const f = ART[id]; return `<div class="sc" style="--el:${el.toFixed(2)}s"><div class="sc-cam">${f ? f() : ''}</div><div class="sc-vig"></div></div>` },
   tick(id, el, root) { if (TICK[id] && root) TICK[id](el, root) },
+  k(sc) { return sc.dur >= MIN ? 1 : sc.dur / MIN },      // vitesse de lecture
+  total(sc) { return Math.max(sc.dur, MIN) },              // durée réelle
+  slow(root, k) { if (!root || !root.getAnimations) return; for (const a of root.getAnimations({ subtree: true })) if (a.playbackRate !== k) a.playbackRate = k },
 };
 })();

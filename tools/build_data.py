@@ -190,12 +190,12 @@ SPHINX = [
 SPHINX = [dict(q=q, ok=ok, bad=bad) for q, ok, bad in SPHINX]
 
 CURSES = {
- "meduse": dict(nom="Regard de Méduse", prix=10, court="Pétrifié 20 s", desc="Méduse fixe le groupe visé : il est pétrifié pendant une scène impassable de 20 secondes, pendant que son chrono continue."),
+ "meduse": dict(nom="Regard de Méduse", prix=10, court="Pétrifié 30 s", desc="Méduse fixe le groupe visé : il est pétrifié pendant une scène impassable de 30 secondes, pendant que son chrono continue."),
  "sphinx": dict(nom="Énigme du Sphinx", prix=15, court="Bloqué par le Sphinx", desc="Le Sphinx barre la route : le groupe visé doit répondre juste à une question de mythologie ou de latin. Chaque erreur le bloque 10 secondes.", video="videos/sphinx.mp4"),
  "dedale": dict(nom="Labyrinthe de Dédale", prix=12, court="Énigme brouillée", desc="Les mots de l'énigme du groupe visé sont mélangés pendant 60 secondes."),
  "brouillard": dict(nom="Brouillard des Enfers", prix=15, court="Pas d'indice de salle", desc="Le groupe visé ne reçoit pas l'indice « salle » de son énigme."),
- "tantale": dict(nom="Supplice de Tantale", prix=10, court="Pas de joker", desc="Le joker à choix multiples n'apparaît pas pour le groupe visé : réponse tapée obligatoire."),
- "colere": dict(nom="Colère des dieux", prix=10, court="Scène divine impassable", desc="Une scène des dieux, drôle et instructive, de 15 à 25 secondes, tirée au hasard. Impossible à passer : le chrono du groupe visé continue."),
+ "tantale": dict(nom="Supplice de Tantale", prix=10, court="Le bouton qui s'enfuit", desc="Le groupe visé doit attraper un bouton « Continuer » qui s'enfuit sous son doigt pendant 30 secondes, comme les fruits qui échappaient sans cesse à Tantale. Son chrono continue."),
+ "colere": dict(nom="Colère des dieux", prix=10, court="Scène divine impassable", desc="Une scène des dieux, drôle et instructive, d'au moins 30 secondes, tirée au hasard. Impossible à passer : le chrono du groupe visé continue."),
  "pandore": dict(nom="Boîte de Pandore", prix=6, court="Surprise", desc="Une malédiction tirée au hasard… ou parfois un cadeau pour le groupe visé !", video="videos/pandore.mp4"),
 }
 PROTECTIONS = {
