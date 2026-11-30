@@ -47,6 +47,58 @@ for i, (inv, zone, salle, en, ind, q, fmt, acc, ok, bad, ex) in enumerate(Q):
     QUIZ.append(d)
 assert len(QUIZ) == 30
 
+# ---- Relecture de Yaël (30 novembre 2026) : corrections par numéro d'énigme ----
+# top = réponses les plus précises (bonus) : chaque entrée est une liste de mots qui doivent tous figurer dans la réponse.
+OVERRIDES = {
+ 1: dict(top=[["fourreau"]], topLabel="une épée dans son fourreau"),
+ 3: dict(indice="Tête casquée en marbre, tournée vers la droite, avec de longues mèches qui s'échappent à l'arrière du casque.",
+         question="Quel animal fantastique bondit sur le côté du casque (cette partie enroulée s'appelle la « volute ») ?"),
+ 4: dict(enigme="Grand vase d'un mètre de haut, aux anses enroulées : deux jeunes filles réfugiées sur un autel sont menacées par un roi barbu et un jeune homme casqué.",
+         indice="Grand vase peint aux anses enroulées. Regarde la rangée de personnages du bas.",
+         top=[["laurier"]], topLabel="une branche de laurier"),
+ 5: dict(top=[["chiot"], ["petit", "chien"]], topLabel="un petit chien (un chiot)"),
+ 7: dict(top=[["alpino"]], topLabel="ALPINO, exactement comme c'est gravé (au datif)", topExact=True),
+ 8: dict(top=[["kylix"], ["coupe"]], topLabel="une coupe à boire (kylix)"),
+ 9: dict(top=[["bottine"]], topLabel="des bottines",
+         expl="Sucellus, dieu gaulois des artisans et des paysans, porte autour du cou un torque, le collier rigide des Gaulois. Les Romains l'ont rapproché de Silvain, leur dieu des forêts : un bel exemple de mélange entre religions gauloise et romaine."),
+ 13: dict(enigme="Sur cette amphore à figures noires, un dieu trône, la foudre à la main. Au-dessus de sa tête, un tout petit personnage est représenté.",
+          indice="Regarde bien le petit personnage : il porte un casque et une lance… et il sort de la tête du dieu.",
+          question="Quel récit mythologique est représenté ici ?", format="quelques mots",
+          acc=["naissance d'athena", "naissance de minerve", "naissance athena", "athena", "minerve"],
+          bonne="La naissance d'Athéna", fausses=["La naissance d'Aphrodite", "Le jugement de Pâris", "La chute d'Icare"],
+          top=[["naissance", "athena"], ["naissance", "minerve"]], topLabel="la naissance d'Athéna (et pas seulement « Athéna »)"),
+ 14: dict(top=[["aurelia", "firmina"]], topLabel="ses deux noms : Aurelia Firmina"),
+ 16: dict(enigme="Je viens de Palmyre, une ville du désert de Syrie où passaient les caravanes. Je fermais une tombe et je porte le nom de Taïmé, écrit dans une langue de la région, l'araméen.",
+          top=[["volumen"]], topLabel="un volumen, le mot latin pour ce rouleau"),
+ 17: dict(top=[["viiii"]], topLabel="VIIII, comme c'est gravé sur la borne", topExact=True),
+ 18: dict(indice="Grand sarcophage décoré de rainures en S, avec un berger à chaque bout."),
+ 20: dict(enigme="Je suis un scarabée étrusque taillé dans une pierre et monté en bague. Une déesse casquée y brandit lance et bouclier.",
+          indice="Petite bague avec une pierre gravée (vers 550 av. J.-C.). Approche-toi de la vitrine.",
+          question="De quelle couleur est la pierre de la bague ? Bonus si vous trouvez aussi son nom sur le cartel.", format="une couleur",
+          acc=["orange", "orangee", "brun", "brune", "marron", "rouge", "roux", "rousse", "ocre", "brun rouge", "brun orange", "sardoine"],
+          bonne="Brun-orangé (c'est une sardoine)", fausses=["Bleue", "Verte", "Noire"],
+          top=[["sardoine"]], topLabel="le nom de la pierre : une sardoine",
+          expl="La pierre est une sardoine, une pierre brun-orangé. La déesse est Athéna Promachos (« qui combat au premier rang »), vêtue de l'égide, une peau de chèvre bordée de serpents. Cette intaille est l'une des premières produites en Étrurie."),
+ 21: dict(top=[["cnemide"]], topLabel="une cnémide, le nom grec de la jambière"),
+ 22: dict(top=[["amphore"]], topLabel="une amphore"),
+ 24: dict(indice="Statuette en bronze. Regarde sa main gauche, levée.",
+          question="Sa main gauche levée tenait autrefois un long objet, aujourd'hui disparu. Lequel, à votre avis ?", format="un mot",
+          acc=["lance", "sceptre", "javelot", "baton"], bonne="Une lance", fausses=["Une coupe", "Un bouclier", "Une torche"],
+          top=[["lance"]], topLabel="une lance",
+          expl="Dans sa main droite baissée, il tient le foudre : c'est ce qui permet de reconnaître Jupiter, le Zeus des Grecs (« foudre » est masculin quand il désigne l'arme du dieu !). Dans sa main gauche levée, il tenait une lance."),
+ 25: dict(question="Qui sont les deux bébés ? Bonus si vous donnez leurs deux noms.", format="un ou deux noms",
+          acc=["romulus", "remus", "romulus et remus", "romulus remus"], bonne="Romulus et Rémus",
+          fausses=["Castor et Pollux", "Apollon et Artémis", "Hercule et Iphiclès"],
+          top=[["romulus", "remus"]], topLabel="leurs deux noms : Romulus et Rémus",
+          expl="La louve allaite les jumeaux Romulus et Rémus sous un figuier ; le berger Faustulus, qui va les recueillir, pose un doigt sur sa bouche. À droite, la déesse Roma. Selon la légende, Romulus fondera Rome en 753 av. J.-C."),
+ 28: dict(titre="Le grand plat d'argent de l'empereur",
+          enigme="Je suis un plat d'argent en partie doré, unique en Suisse. Un empereur, la tête entourée d'une auréole, est entouré de sa garde et piétine les armes de l'ennemi.",
+          top=[["etendard"], ["enseigne"], ["labarum"]], topLabel="l'étendard de ses légions"),
+ 30: dict(off=True),  # en attente d'une question d'observation sur un détail de la statuette
+}
+for q in QUIZ:
+    q.update(OVERRIDES.get(q["id"], {}))
+
 SPHINX = [
  ("Qui a volé le feu aux dieux pour le donner aux hommes ?", "Prométhée", ["Hermès", "Héphaïstos", "Dédale"]),
  ("Quel héros a tranché la tête de Méduse ?", "Persée", ["Thésée", "Héraclès", "Jason"]),
@@ -182,27 +234,30 @@ FINALE = dict(qid=29, titre="Homère chantant son Odyssée", artiste="Jean-Pierr
   intro="Les dieux convoquent tous les groupes devant une seule et même œuvre : le tableau de Saint-Ours où le vieil Homère chante l'Odyssée à l'entrée d'un village grec. Rendez-vous en salle 408.",
   regarder="Avant de répondre, observez le tableau une minute en silence. Qui écoute vraiment ? Qui regarde ailleurs ? Où tombe la lumière ?",
   mcq=[
-   dict(q="Au-dessus d'Homère se dresse le buste d'Athéna. Pourquoi le peintre a-t-il choisi cette déesse-là ?", ok="Elle protège Ulysse, le héros du chant", bad=["Elle est la déesse de la poésie", "Homère est son prêtre", "Elle punit les menteurs"],
-     expl="Dans l'Odyssée, Athéna veille sur Ulysse du début à la fin du voyage. La poésie, elle, est le domaine des Muses et d'Apollon."),
-   dict(q="Homère est aveugle et chante sans rien lire. Qu'est-ce que cela nous apprend sur la manière dont l'Odyssée a d'abord circulé ?", ok="Par la voix et la mémoire, de bouche à oreille", bad=["Dans des livres copiés par des moines", "Gravée sur des tablettes de pierre", "Peinte sur des vases"],
-     expl="Avant d'être mises par écrit, les épopées homériques ont longtemps été chantées de mémoire par des aèdes, des poètes qui allaient de ville en ville."),
-   dict(q="Le garçon qui guide le poète tient un rouleau. Que peut symboliser ce détail ?", ok="Le chant qui sera conservé grâce à l'écriture", bad=["Une carte pour retrouver Ithaque", "Le salaire du poète", "La liste des habitants du village"],
-     expl="Le rouleau (volumen) annonce le passage de la parole au texte : c'est parce qu'on l'a écrite que l'Odyssée est arrivée jusqu'à nous."),
-   dict(q="Homère ne chante pas dans un palais pour un roi, mais à l'entrée d'un village, devant des gens simples. Qu'est-ce que le peintre veut montrer ?", ok="Les belles histoires appartiennent à tout le monde", bad=["Homère n'avait pas le droit d'entrer en ville", "Les villageois l'avaient payé très cher", "Le palais du roi était en travaux"],
+   dict(q="Au-dessus d'Homère se dresse le buste d'Athéna. Pourquoi le peintre a-t-il choisi cette déesse-là ?",
+     ok="Elle protège Ulysse, le héros du chant", also=["C'est la déesse de la sagesse", "C'est une grande déesse grecque"],
+     bad=["C'est la déesse de la poésie", "Homère est son prêtre", "Elle punit les menteurs"],
+     expl="Athéna est bien la déesse de la sagesse, mais ici, c'est surtout la protectrice d'Ulysse : dans l'Odyssée, elle veille sur lui du début à la fin du voyage. La poésie, elle, est le domaine des Muses et d'Apollon."),
+   dict(q="Homère est aveugle et chante sans rien lire. Qu'est-ce que cela nous apprend sur la manière dont l'Odyssée a d'abord circulé ?",
+     ok="Elle était chantée de mémoire, de bouche à oreille", also=["On la racontait à voix haute"],
+     bad=["Dans des livres copiés par des moines", "Gravée sur des tablettes de pierre", "Peinte sur des vases", "Sur des rouleaux vendus au marché"],
+     expl="Avant d'être mises par écrit, les épopées homériques ont longtemps été chantées de mémoire par des aèdes, des poètes qui allaient de ville en ville. Les raconter à voix haute, oui, mais surtout sans texte : tout était dans leur mémoire."),
+   dict(q="Le garçon qui guide le poète tient un rouleau. Que peut symboliser ce détail ?",
+     ok="Le chant qui sera conservé grâce à l'écriture", also=["Un texte écrit"],
+     bad=["Une carte pour retrouver Ithaque", "Le salaire du poète", "La liste des habitants du village", "Une lettre d'amour"],
+     expl="Le rouleau (volumen) est bien un texte écrit, mais il dit plus : il annonce le passage de la parole au texte. C'est parce qu'on l'a écrite que l'Odyssée est arrivée jusqu'à nous."),
+   dict(q="Homère ne chante pas dans un palais pour un roi, mais à l'entrée d'un village, devant des gens simples. Qu'est-ce que le peintre veut montrer ?",
+     ok="Les belles histoires appartiennent à tout le monde", also=["Homère est un poète pauvre et modeste"],
+     bad=["Homère n'avait pas le droit d'entrer en ville", "Les villageois l'avaient payé très cher", "Le palais du roi était en travaux", "Les rois n'aimaient pas la poésie"],
      expl="Saint-Ours peint ce tableau à Genève en 1793, juste après une révolution qui a donné les mêmes droits à tous les citoyens. Un poète qui chante pour tout un village, sans roi ni palais : c'est l'image d'un savoir partagé par tous."),
+   dict(q="Dernière question, sur votre visite : les autels, la borne et les inscriptions de la cour du musée ont presque tous un point commun. Lequel ?",
+     ok="Ils ont été trouvés à Genève et dans sa région", also=["Ils datent de l'époque romaine", "Ils sont gravés en latin"],
+     bad=["Ils ont été rapportés de Rome", "Ce sont des copies modernes", "Ils viennent de Grèce"],
+     expl="Ils sont bien romains et gravés en latin… mais surtout, ils sont d'ici ! Autel de Mithra trouvé sous la cathédrale Saint-Pierre, autel de Neptune près de la Corraterie, borne de Versoix, dédicace à la déesse Genava : le musée garde la mémoire de Genava, la ville romaine sous vos pieds.",
+     final=True),
   ],
-  missions=[
-   dict(id="bulle", titre="La bulle", court="Faire penser un personnage",
-     consigne="Choisissez un personnage du tableau, mais pas Homère : un auditeur, un enfant, le garçon qui guide… Écrivez ce qu'il pense pendant le chant, dans une ou deux bulles. Indiquez d'abord où il se trouve.",
-     aide="À la fin, Zeus lira vos bulles à voix haute : les autres groupes devront retrouver qui pense ça.",
-     placeholder="Le personnage à gauche, assis par terre : « Encore un Cyclope ? Il nous l'a déjà raconté hier… »"),
-   dict(id="chant", titre="Le chant", court="Votre chasse façon Homère",
-     consigne="Homère donne à ses héros des surnoms qui reviennent sans cesse : « Ulysse aux mille ruses », « Aurore aux doigts de rose », « Achille aux pieds rapides ». À votre tour : commencez l'épopée de votre propre chasse. Donnez un surnom à votre groupe et à un groupe rival, et racontez un épisode, malédictions comprises.",
-     aide="Commencez comme Homère : « Chante, ô Muse… ». Zeus lira les meilleurs chants à voix haute.",
-     placeholder="Chante, ô Muse, {nom} aux pieds rapides, que la colère de Charon retint sur la rive du Styx…"),
-  ],
-  minChars=60, ptsQcm=3, ptsTexte=5)
+  ptsQcm=3, ptsFinal=5)
 
-out = "/* Données du jeu (générées par tools/build_data.py) */\nwindow.TG=" + json.dumps(dict(QUIZ=QUIZ, SPHINX=SPHINX, CURSES=CURSES, PROTECTIONS=PROTECTIONS, BOONS=BOONS, SCENES=SCENES, FINALE=FINALE, OBJETS=OBJETS), ensure_ascii=False) + ";\n"
+out = "/* Données du jeu (générées par tools/build_data.py) */\nwindow.TG=" + json.dumps(dict(QUIZ=QUIZ, SPHINX=SPHINX, CURSES=CURSES, PROTECTIONS=PROTECTIONS, BOONS=BOONS, SCENES=SCENES, FINALE=FINALE, OBJETS=OBJETS, PRECIS=2), ensure_ascii=False) + ";\n"
 pathlib.Path(sys.argv[2]).write_text(out)
 print("ok", len(QUIZ), len(SPHINX))

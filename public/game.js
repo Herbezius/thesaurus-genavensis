@@ -1,6 +1,6 @@
 /* Thesaurus Genavensis — jeu élève (chasse au trésor + malédictions entre groupes) */
 (() => {
-const { QUIZ, SPHINX, CURSES, PROTECTIONS, BOONS, SCENES, FINALE, OBJETS } = window.TG;
+const { QUIZ, SPHINX, CURSES, PROTECTIONS, BOONS, SCENES, FINALE, OBJETS, PRECIS } = window.TG;
 const scene = id => SCENES.find(x => x.id === id);
 const ZONES = ['cour', '113', '114', '115', '0203', '408'];
 const N = 8, DUR = 300, H1 = 90, H2 = 180, H3 = 270, LOCK = 15, SYNC_MS = 3000;
@@ -58,6 +58,10 @@ QUIZ.forEach(q => probe(q.video)); Object.values(CURSES).forEach(c => probe(c.vi
 function toks(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’'`-]/g, ' ').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(t => t && !STOP.has(t)).map(t => t.length > 3 && /[sx]$/.test(t) && !/^[ivxlc]+$/.test(t) ? t.slice(0, -1) : t) }
 function lev(a, b) { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n] }
 function near(a, b) { if (a === b) return true; if (/^\d+$/.test(a) || /^\d+$/.test(b) || /^[ivxlc]+$/.test(b)) return false; const L = Math.max(a.length, b.length); return L >= 7 ? lev(a, b) <= 2 : L >= 4 ? lev(a, b) <= 1 : false }
+function precise(input, q) {
+  if (!q.top) return false; const t = toks(input);
+  return q.top.some(set => set.every(w0 => { const w = toks(w0)[0] || w0; return t.some(x => x === w || (!q.topExact && w.length >= 6 && lev(x, w) <= 1)) }));
+}
 function check(input, q) {
   const t = toks(input); if (!t.length) return false;
   const accT = q.acc.map(toks), accWords = new Set(accT.flat());
@@ -80,7 +84,7 @@ async function join(code, name, players) {
   B = { groups: [], meta: res.meta, ok: true };
   for (let i = 0; i <= N; i++) { ls(KEY + '-ph-' + i, null); delete PH[i] }
   const start = Math.floor(Math.random() * ZONES.length), order = ZONES.slice(start).concat(ZONES.slice(0, start));
-  const pick = shuffle(QUIZ.filter(q => q.id !== FINALE.qid)).slice(0, N).sort((a, b) => order.indexOf(a.zone) - order.indexOf(b.zone));
+  const pick = shuffle(QUIZ.filter(q => q.id !== FINALE.qid && !q.off)).slice(0, N).sort((a, b) => order.indexOf(a.zone) - order.indexOf(b.zone));
   S = { screen: 'ready', code: res.code, gid: res.gid, token: res.token, name, players, i: 0, sesterces: 10, gloire: 0, found: 0,
     prot: { egide: 0, miroir: 0 }, pending: {}, since: '', applied: [], adjApplied: [], log: [], queue: [],
     qs: pick.map(q => ({ id: q.id, opts: shuffle([q.bonne, ...q.fausses]), wrong: [], qwrong: [], pts: null, t0: null, lockUntil: 0, elapsed: null, nophoto: false, via: null, fx: {} })) };
@@ -94,14 +98,15 @@ function begin() {
 }
 function win(via) {
   const st = cur(), el = elapsed(); st.pts = Math.max(1, cap(el) - 2 * nErr(st)); st.elapsed = Math.round(el); st.via = via;
-  S.sesterces += st.pts; S.gloire = (S.gloire || 0) + st.pts; S.found++; S.screen = 'res'; buzz([60, 40, 60]); save(); render(); sync();
+  st.bonus = st.precis ? PRECIS : 0;
+  S.sesterces += st.pts + st.bonus; S.gloire = (S.gloire || 0) + st.pts + st.bonus; S.found++; S.screen = 'res'; buzz([60, 40, 60]); save(); render(); sync();
 }
 function fail() { const st = cur(); if (st.pts !== null) return; st.pts = 0; st.elapsed = DUR; S.screen = 'res'; buzz([300, 100, 300]); save(); render(); sync() }
 function miss() { cur().lockUntil = Date.now() + LOCK * 1000; buzz([200]); save(); updateQ(true) }
 function submitFree() {
   const st = cur(), q = quiz(st.id), inp = $('#ans'); if (!inp || Date.now() < st.lockUntil) return;
   const v = inp.value.trim(); if (!v) return; if (elapsed() >= DUR) return fail();
-  if (check(v, q)) return win('libre');
+  if (check(v, q)) { st.precis = precise(v, q); st.answer = v.slice(0, 60); return win('libre') }
   st.wrong.push(v.slice(0, 40)); inp.value = ''; miss();
 }
 function pickOpt(o) { const st = cur(), q = quiz(st.id); if (Date.now() < st.lockUntil) return; if (elapsed() >= DUR) return fail(); if (o === q.bonne) return win('joker'); st.qwrong.push(o); miss() }
@@ -276,42 +281,29 @@ function finalHtml() {
 <button class="btn gold" id="fgo" ${PH[N] || f.nophoto ? '' : 'disabled'}>Nous sommes devant le tableau</button>
 ${PH[N] || f.nophoto ? '' : `<button class="link" id="fnoph">Continuer sans photo</button>`}`;
   if (f.step >= 1 && f.step <= F.mcq.length) {
-    const i = f.step - 1, m = F.mcq[i], opts = (f.opts = f.opts || [])[i] || (f.opts[i] = shuffle([m.ok, ...m.bad])), a = f.answers[i];
+    const i = f.step - 1, m = F.mcq[i], opts = (f.opts = f.opts || [])[i] || (f.opts[i] = shuffle([m.ok, ...m.also, ...m.bad])), a = f.answers[i];
+    const base = m.final ? F.ptsFinal : F.ptsQcm, kind = a == null ? null : a === m.ok ? 'best' : m.also.includes(a) ? 'also' : 'bad';
+    const style = o => a == null ? '' : o === m.ok ? 'style="border-color:var(--verd);background:rgba(108,197,143,.15);opacity:1"' : o === a && kind === 'also' ? 'style="border-color:var(--gold);background:rgba(224,180,86,.15);opacity:1"' : o === a ? 'style="border-color:var(--curse);opacity:1"' : '';
     return `${head}
 <section class="card fin">
- <div class="eyebrow">Comprendre · question ${f.step} sur ${F.mcq.length}</div>
+ <div class="eyebrow">${m.final ? 'Question finale' : `Comprendre · question ${f.step} sur ${F.mcq.length - 1}`}</div>
  <p style="font-size:19px;font-weight:600">${esc(m.q)}</p>
- <div class="opts">${opts.map((o, k) => `<button class="opt" data-f="${k}" ${a != null ? 'disabled' : ''} ${a != null && o === m.ok ? 'style="border-color:var(--verd);background:rgba(108,197,143,.15);opacity:1"' : ''}${a === o && o !== m.ok ? ' style="border-color:var(--curse);opacity:1"' : ''}>${esc(o)}</button>`).join('')}</div>
- ${a != null ? `<p style="font-weight:700;color:${a === m.ok ? 'var(--verd)' : 'var(--curse)'}">${a === m.ok ? `Juste : +${F.ptsQcm} gloire.` : 'Pas tout à fait.'}</p><p>${esc(m.expl)}</p>` : ''}
+ <p class="small" style="color:var(--gold)">★ Plusieurs réponses peuvent être justes : la plus précise rapporte un bonus.</p>
+ <div class="opts">${opts.map((o, k) => `<button class="opt" data-f="${k}" ${a != null ? 'disabled' : ''} ${style(o)}>${esc(o)}</button>`).join('')}</div>
+ ${kind === 'best' ? `<p style="font-weight:700;color:var(--verd)">★ La réponse la plus précise : +${base + PRECIS} gloire (dont ${PRECIS} de bonus) et +${PRECIS} sesterces.</p>` : ''}
+ ${kind === 'also' ? `<p style="font-weight:700;color:var(--gold)">Juste, mais il y avait plus précis : « ${esc(m.ok)} ». +${base} gloire.</p>` : ''}
+ ${kind === 'bad' ? `<p style="font-weight:700;color:var(--curse)">Pas tout à fait. La meilleure réponse : « ${esc(m.ok)} ».</p>` : ''}
+ ${a != null ? `<p>${esc(m.expl)}</p>` : ''}
 </section>
-${a != null ? `<button class="btn" id="fnext">${f.step < F.mcq.length ? 'Question suivante' : 'Dernière étape : réfléchir'}</button>` : ''}`;
+${a != null ? `<button class="btn${f.step === F.mcq.length ? ' gold' : ''}" id="fnext">${f.step < F.mcq.length - 1 ? 'Question suivante' : f.step === F.mcq.length - 1 ? 'Question finale' : 'Terminer l\'épreuve'}</button>` : ''}`;
   }
-  if (f.step === F.mcq.length + 1) {
-    const M = F.missions.find(m => m.id === f.mission);
-    if (!M) return `${head}
-<section class="card">
- <div class="eyebrow">Créer · dernière mission</div>
- <h2>À vous de faire parler le tableau</h2>
- <p>Choisissez votre mission. Zeus lira les créations à voix haute devant le tableau, à la fin de la visite.</p>
- <div class="opts">${F.missions.map(m => `<button class="opt" data-mis="${m.id}"><b>${esc(m.titre)}</b> · ${esc(m.court)}</button>`).join('')}</div>
-</section>`;
-    return `${head}
-<section class="card">
- <div class="eyebrow">Créer · ${esc(M.titre)}</div>
- <p style="font-size:17px">${esc(M.consigne)}</p>
- <p class="small muted">${esc(M.aide)}</p>
- <textarea id="ftxt" rows="6" maxlength="900" style="width:100%;font:inherit;padding:10px;border-radius:10px" placeholder="${esc(M.placeholder.replace('{nom}', S.name))}">${esc(f.text)}</textarea>
- <p class="small muted" id="fcount"></p>
- <button class="link" id="fswap">Changer de mission</button>
-</section>
-<button class="btn gold" id="fsend" disabled>Envoyer à Zeus</button>`;
-  }
+  const nOk = f.answers.filter((a, i) => a === F.mcq[i].ok || F.mcq[i].also.includes(a)).length, nStar = f.answers.filter((a, i) => a === F.mcq[i].ok).length;
   return `${head}
 <section class="card">
  <div class="eyebrow">Épreuve finale accomplie</div>
  <h2>Le chant continue</h2>
- <p>Votre ${f.mission === 'chant' ? 'chant est parti' : 'bulle est partie'} vers l'Olympe : Zeus ${f.mission === 'chant' ? 'le' : 'la'} lira à voix haute devant le tableau, et peut ${f.mission === 'chant' ? 'le' : 'la'} récompenser. Vous gagnez le 9e trésor.</p>
- <p class="small muted">Questions justes : ${f.score / FINALE.ptsQcm} sur ${FINALE.mcq.length} · création envoyée : +${FINALE.ptsTexte} gloire.</p>
+ <p>Vous avez répondu juste à ${nOk} question${nOk > 1 ? 's' : ''} sur ${F.mcq.length}, dont ${nStar} avec la réponse la plus précise ★. Vous gagnez le 9e trésor !</p>
+ <p class="small muted">Gloire gagnée pendant la finale : +${f.score}.</p>
 </section>
 <button class="btn" id="fend">Voir le classement</button>`;
 }
@@ -320,13 +312,13 @@ function bindFinal() {
   const ph = $('#fphoto'); if (ph) ph.onclick = takePhoto;
   const np = $('#fnoph'); if (np) np.onclick = () => { if (!np.dataset.c) { np.dataset.c = '1'; np.textContent = 'Confirmer : continuer sans photo (signalé à l\'enseignant·e)'; return } f.nophoto = true; save(); render() };
   const g = $('#fgo'); if (g) g.onclick = go(() => { f.step = 1 });
-  document.querySelectorAll('[data-f]').forEach(b => b.onclick = go(() => { const i = f.step - 1, m = F.mcq[i]; if (f.answers[i] != null) return; const o = f.opts[i][+b.dataset.f]; f.answers[i] = o; if (o === m.ok) { f.score += F.ptsQcm; S.gloire = (S.gloire || 0) + F.ptsQcm } }));
-  const n = $('#fnext'); if (n) n.onclick = go(() => { f.step++ });
-  document.querySelectorAll('[data-mis]').forEach(b => b.onclick = go(() => { f.mission = b.dataset.mis }));
-  const sw = $('#fswap'); if (sw) sw.onclick = go(() => { f.mission = null });
-  const t = $('#ftxt'), c = $('#fcount'), send = $('#fsend');
-  if (t) { const upd = () => { const L = t.value.trim().length; c.textContent = L < F.minChars ? `Encore ${F.minChars - L} caractères au minimum.` : 'Prêt à partir pour l\'Olympe.'; send.disabled = L < F.minChars; f.text = t.value; save() }; t.oninput = upd; upd() }
-  if (send) send.onclick = go(() => { if (f.sent || f.text.trim().length < F.minChars) return; f.text = f.text.trim(); f.sent = true; f.step = F.mcq.length + 2; S.gloire = (S.gloire || 0) + F.ptsTexte; S.found++; addLog('boon', `Épreuve finale accomplie (${(F.missions.find(m => m.id === f.mission) || {}).titre || ''}) : +${F.ptsTexte} gloire et 9e trésor`) });
+  document.querySelectorAll('[data-f]').forEach(b => b.onclick = go(() => {
+    const i = f.step - 1, m = F.mcq[i]; if (f.answers[i] != null) return; const o = f.opts[i][+b.dataset.f]; f.answers[i] = o;
+    const base = m.final ? F.ptsFinal : F.ptsQcm;
+    if (o === m.ok) { f.score += base + PRECIS; S.gloire = (S.gloire || 0) + base + PRECIS; S.sesterces += PRECIS }
+    else if (m.also.includes(o)) { f.score += base; S.gloire = (S.gloire || 0) + base }
+  }));
+  const n = $('#fnext'); if (n) n.onclick = go(() => { if (f.step === F.mcq.length && !f.sent) { f.sent = true; S.found++; addLog('boon', `Épreuve finale accomplie : +${f.score} gloire et 9e trésor`) } f.step++ });
   const e = $('#fend'); if (e) e.onclick = go(() => { S.screen = 'end' });
 }
 
@@ -353,7 +345,7 @@ function arianeHtml() {
 }
 function pickAriane() {
   const used = new Set((S.qs || []).map(x => x.id).concat(S.arianeOld || [], [FINALE.qid])), here = quiz(cur().id);
-  const pool = QUIZ.filter(q => !used.has(q.id)); if (!pool.length) return null;
+  const pool = QUIZ.filter(q => !used.has(q.id) && !q.off); if (!pool.length) return null;
   const same = pool.filter(q => q.zone === here.zone);
   return shuffle(same.length ? same : pool)[0];
 }
@@ -493,10 +485,11 @@ function joinHtml() {
   <li>Chaque énigme (un texte ou une vidéo) désigne une œuvre. Trouvez-la, <b>photographiez-la</b> (sans flash, personne dans le cadre), puis répondez à la question : la réponse se lit ou se compte devant l'œuvre.</li>
   <li><b>5 minutes</b> par énigme. Indices à 1 min 30 (la salle) et à 3 min (l'objet). Joker à choix multiples à 4 min 30.</li>
   <li>Chaque objet trouvé rapporte autant de gloire que de sesterces : 10 sans indice, puis 8, 6 ou 2. Chaque erreur fait perdre 2 et bloque 15 secondes.</li>
+  <li>★ Quand une énigme l'indique, une réponse <b>très précise</b> (le mot exact, le nom latin, les deux noms…) rapporte un bonus de 2 gloire et 2 sesterces.</li>
   <li>Au <b>Temple</b>, dépensez vos sesterces en malédictions contre les autres groupes, en protections, en bienfaits pour aider un groupe allié, ou en <b>Fil d'Ariane</b> pour changer d'énigme si elle vous paraît impossible. Chaque groupe reçoit un premier fil gratuit ; le second coûte 10 sesterces.</li>
   <li><b>Zeus</b> (votre enseignant·e) surveille tout depuis l'Olympe : sa foudre ignore toutes les protections.</li>
   <li>Un groupe maudit est protégé un moment par les dieux : 3 minutes au début de la chasse, de moins en moins à mesure qu'il avance, 1 minute seulement à la fin. Un groupe qui vient d'ouvrir une énigme est aussi épargné quelques secondes. On ne maudit pas deux fois de suite le même groupe. Le Temple indique qui est protégé, et pour combien de temps.</li>
-  <li>Après la 8e énigme, tous les groupes se retrouvent devant la même œuvre pour l'<b>épreuve finale</b> : observer, comprendre, puis créer. Sans malédictions.</li>
+  <li>Après la 8e énigme, tous les groupes se retrouvent devant la même œuvre pour l'<b>épreuve finale</b> : observer, comprendre, puis une dernière question sur toute la visite. Sans malédictions.</li>
   <li>Au musée : on marche, on parle bas, on ne touche à rien. Zeus peut retirer de la gloire à ceux qui courent ou crient.</li>
  </ul>
 </section>`;
@@ -531,7 +524,7 @@ ${hasProof() ? `
  ${ph ? `<div class="thumbrow"><img src="${ph}" alt="Photo de l'objet"><button class="link" id="retake">Reprendre la photo</button></div>` : `<p class="tries">Sans photo : ce sera signalé à votre enseignant·e.</p>`}
  <h2><span class="stepno">2</span>${esc(q.question)}</h2>
  <div class="answer"><input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Votre réponse" placeholder="Votre réponse"><button class="btn" id="send">Valider</button></div>
- <p class="fmt">Réponse attendue : ${esc(q.format)}.</p>
+ <p class="fmt">Réponse attendue : ${esc(q.format)}.${q.top ? ` <span style="color:var(--gold)">★ Bonus si votre réponse est très précise.</span>` : ''}</p>
  <p class="tries" id="tries"></p>
  <p class="lock" id="lock" hidden></p>
  <div class="joker" id="joker" hidden>
@@ -587,6 +580,8 @@ function resHtml() {
  <div class="big">${ok ? `Trésor trouvé · +${st.pts} gloire et +${st.pts} sesterces` : 'Temps écoulé'}</div>
  <p>${ok ? `En ${Math.floor(st.elapsed / 60)} min ${String(st.elapsed % 60).padStart(2, '0')} s${st.via === 'joker' ? ', grâce au joker' : ''}${nErr(st) ? `, après ${nErr(st)} erreur${nErr(st) > 1 ? 's' : ''}` : ''}.` : 'L\'œuvre vous a échappé cette fois.'}</p>
  <p><b>Réponse :</b> ${esc(q.bonne)}</p>
+ ${ok && st.precis ? `<p style="font-weight:700;color:var(--verd)">★ Réponse précise : +${PRECIS} gloire et +${PRECIS} sesterces de bonus !</p>` : ''}
+ ${ok && !st.precis && q.top ? `<p class="small muted">Bonus de précision manqué : il fallait répondre ${esc(q.topLabel)}.</p>` : ''}
 </section>
 <section class="card">
  ${ph ? `<img class="photo" src="${ph}" alt="Votre photo de l'œuvre">` : ''}
@@ -613,7 +608,7 @@ function endHtml() {
  ${gs.map((g, i) => `<tr${g.gid === S.gid ? ' style="font-weight:700"' : ''}><td>${i + 1}</td><td>${esc(g.name)}${g.done ? '' : ' <span class="muted small">(en cours)</span>'}</td><td class="n"><b>${g.gloire || 0}</b></td><td class="n">${g.found}</td></tr>`).join('')}
  </tbody></table></div></section>
 <section class="card"><h2>Votre butin</h2>
- <div class="loot">${S.qs.map((st, i) => { const q = quiz(st.id); return `<figure>${PH[i] ? `<img src="${PH[i]}" alt="${esc(q.titre)}">` : `<div class="nophoto">Pas de photo</div>`}<figcaption><span>${esc(q.titre)}</span><b>${st.pts ? '+' + st.pts : '—'}</b></figcaption></figure>` }).join('')}${S.fin && S.fin.sent ? `<figure>${PH[N] ? `<img src="${PH[N]}" alt="${esc(FINALE.titre)}">` : `<div class="nophoto">Pas de photo</div>`}<figcaption><span>Finale : ${esc(FINALE.titre)}</span><b>+${S.fin.score + FINALE.ptsTexte}</b></figcaption></figure>` : ''}</div>
+ <div class="loot">${S.qs.map((st, i) => { const q = quiz(st.id); return `<figure>${PH[i] ? `<img src="${PH[i]}" alt="${esc(q.titre)}">` : `<div class="nophoto">Pas de photo</div>`}<figcaption><span>${esc(q.titre)}</span><b>${st.pts ? '+' + (st.pts + (st.bonus || 0)) + (st.bonus ? ' ★' : '') : '—'}</b></figcaption></figure>` }).join('')}${S.fin && S.fin.sent ? `<figure>${PH[N] ? `<img src="${PH[N]}" alt="${esc(FINALE.titre)}">` : `<div class="nophoto">Pas de photo</div>`}<figcaption><span>Finale : ${esc(FINALE.titre)}</span><b>+${S.fin.score}</b></figcaption></figure>` : ''}</div>
 </section>
 <section class="card"><h2>Chronique des malédictions et bienfaits</h2>
  ${S.log.length ? `<div class="feed">${S.log.slice().reverse().map(l => `<div><span class="muted small">${new Date(l.t).toLocaleTimeString('fr-CH', { hour: '2-digit', minute: '2-digit' })}</span> ${esc(l.text)}</div>`).join('')}</div>` : '<p class="muted">Aucune malédiction. Une chasse bien paisible !</p>'}
