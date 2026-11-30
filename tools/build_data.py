@@ -94,7 +94,12 @@ OVERRIDES = {
  28: dict(titre="Le grand plat d'argent de l'empereur",
           enigme="Je suis un plat d'argent en partie doré, unique en Suisse. Un empereur, la tête entourée d'une auréole, est entouré de sa garde et piétine les armes de l'ennemi.",
           top=[["etendard"], ["enseigne"], ["labarum"]], topLabel="l'étendard de ses légions"),
- 30: dict(off=True),  # en attente d'une question d'observation sur un détail de la statuette
+ 30: dict(indice="Statuette précieuse en ivoire, posée sur un socle de marbre noir.",
+          question="Surprise : de quelle couleur Pradier a-t-il fait le cygne ? Bonus si vous trouvez aussi sa matière sur le cartel.", format="une couleur",
+          acc=["noir", "noire", "sombre", "gris", "grise", "gris fonce", "brun", "brun fonce", "argent", "argente", "argentee"],
+          bonne="Sombre, presque noir (il est en argent)", fausses=["Blanc", "Doré", "Bleu turquoise"],
+          top=[["argent"]], topLabel="sa matière : de l'argent, devenu sombre",
+          expl="Zeus prend la forme d'un cygne pour séduire Léda. Pradier, sculpteur genevois, mêle les matières précieuses : le corps de Léda est en ivoire, le drapé en or, le cygne en argent devenu très sombre, et des turquoises ornent son collier et ses bracelets."),
 }
 for q in QUIZ:
     q.update(OVERRIDES.get(q["id"], {}))
