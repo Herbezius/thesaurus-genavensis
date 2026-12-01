@@ -129,13 +129,13 @@ function incoming(c) {
   if (c.zeus) { splash({ zeus: true, type: c.type, reason: c.reason, scene: c.scene }); addLog('recv', `${nom} (${from})${c.reason ? ' — motif : ' + c.reason : ''}`); toast(`Zeus vous foudroie ! ${CURSES[c.type].nom}.${c.reason ? ' Motif : ' + c.reason + '.' : ''}`, true); applyCurse(c.type, 'Zeus', c.reason, c.scene); return }
   if (S.prot.egide) {
     S.prot.egide = 0; addLog('blocked', `${nom} ${from} : bloquée par l'Égide`);
-    toast(`L'Égide d'Athéna bloque ${nom} de ${c.fromName} !`);
+    splash({ shield: 'egide', from: c.fromName, type: c.type, msg: c.msg });
     api('curse', { ...ident(), type: 'note', target: c.from, text: `${S.name} a bloqué votre ${nom} avec l'Égide d'Athéna.` }).catch(() => {});
     return;
   }
   if (S.prot.miroir && !c.reflected) {
     S.prot.miroir = 0; addLog('reflect', `${nom} de ${c.fromName} renvoyée par le Miroir`);
-    toast(`Le Miroir de Persée renvoie ${nom} à ${c.fromName} !`);
+    splash({ shield: 'miroir', from: c.fromName, type: c.type, msg: c.msg });
     api('curse', { ...ident(), type: c.type, target: c.from, reflect: true }).catch(() => {});
     return;
   }
@@ -165,6 +165,13 @@ const SPHINX_SVG = `<div class="sc-bg" style="background:radial-gradient(circle 
   <path class="sx-mouth" d="M94 116 Q100 119 106 116" stroke="#8a3a3a" stroke-width="2" fill="none" stroke-linecap="round"/>
   <text class="sx-q" x="100" y="58" text-anchor="middle" font-family="Marcellus, Georgia, serif" font-size="44" fill="#fff" stroke="#5a2f1a" stroke-width="2" paint-order="stroke">?</text>
 </svg>`;
+const SVG_EGIDE = `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="#e8b830" stroke="#a87a10" stroke-width="6"/><circle cx="100" cy="100" r="74" fill="#f3d27a" stroke="#a87a10" stroke-width="3"/>
+  ${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, x = 100 + Math.cos(a) * 83, y = 100 + Math.sin(a) * 83; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#a87a10"/>` }).join('')}
+  ${Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5; return `<path d="M${(100 + Math.cos(a) * 30).toFixed(1)} ${(100 + Math.sin(a) * 30).toFixed(1)} q${(Math.cos(a + .6) * 18).toFixed(1)} ${(Math.sin(a + .6) * 18).toFixed(1)} ${(Math.cos(a) * 28).toFixed(1)} ${(Math.sin(a) * 28).toFixed(1)}" stroke="#4f9a4a" stroke-width="5" fill="none" stroke-linecap="round"/>` }).join('')}
+  <circle cx="100" cy="100" r="28" fill="#f2c9a5" stroke="#a87a10" stroke-width="2"/><circle cx="91" cy="96" r="3.5" fill="#222"/><circle cx="109" cy="96" r="3.5" fill="#222"/><path d="M90 110 q10 -6 20 0" stroke="#7a3a3a" stroke-width="2.5" fill="none"/></svg>`;
+const SVG_MIROIR = `<svg viewBox="0 0 200 200"><ellipse cx="100" cy="96" rx="62" ry="78" fill="#c9d6e0" stroke="#a87a10" stroke-width="8"/><ellipse cx="100" cy="96" rx="52" ry="68" fill="url(#mg)"/>
+  <defs><linearGradient id="mg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#bcd3e6"/><stop offset="1" stop-color="#7fa0bd"/></linearGradient></defs>
+  <path d="M70 50 L84 40 M66 70 L96 46" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"/><rect x="92" y="172" width="16" height="26" rx="4" fill="#a87a10"/></svg>`;
 function splash(o) { S.queue = S.queue || []; S.queue.push({ kind: 'splash', ...o, dur: o.zeus ? 4500 : 4000 }); buzz(o.zeus ? [500, 80, 200, 80, 500] : [200, 80, 200]); save() }
 function applyBoon(c) {
   const who = c.zeus ? 'Zeus' : c.fromName, st = cur(), inQ = S.screen === 'q' && st && st.t0;
@@ -251,6 +258,17 @@ function showOverlay() {
     if (!it.shown) { it.shown = Date.now(); save() }
     const C = CURSES[it.type] || {}, sc = it.scene && scene(it.scene);
     const what = sc ? sc.nom : C.nom || 'une malédiction';
+    if (it.shield) {
+      const eg = it.shield === 'egide';
+      ov.innerHTML = `<div class="overlay splash shield ${eg ? 'egide' : 'miroir'}" id="splash">
+        <div class="sh-art" aria-hidden="true">${eg ? SVG_EGIDE : SVG_MIROIR}</div>
+        <div class="sp-in"><div class="sp-k">${eg ? 'Votre Égide vous protège !' : 'Votre Miroir s\'active !'}</div>
+        <div class="sp-t">${esc(what)}</div>
+        <div class="sp-m">${eg ? `lancée par ${esc(it.from)}… se brise sur le bouclier d'Athéna. Aucun effet !` : `lancée par ${esc(it.from)}… le Miroir de Persée la renvoie à ${esc(it.from)} !`}</div>
+        ${it.msg ? `<div class="bubble">« ${esc(it.msg)} »<span>— ${esc(it.from)}, raté !</span></div>` : ''}
+        <div class="sp-note">Votre protection est maintenant épuisée.</div></div></div>`;
+      return;
+    }
     ov.innerHTML = it.zeus ? `<div class="overlay splash zeus" id="splash"><div class="bolt" aria-hidden="true"><svg viewBox="0 0 100 200"><path d="M62 0 L22 104 L48 104 L30 200 L82 80 L54 80 L74 0 Z"/></svg></div>
         <div class="sp-in"><div class="sp-k">Zeus vous foudroie !</div><div class="sp-t">${esc(what)}</div>${it.reason ? `<div class="sp-m">Motif : ${esc(it.reason)}</div>` : ''}</div></div>`
       : `<div class="overlay splash" id="splash"><div class="sp-in"><div class="sp-k">${it.reflected ? `Le Miroir de ${esc(it.from)} vous renvoie votre sort !` : `${esc(it.from)} vous envoie…`}</div>
@@ -411,7 +429,7 @@ function drawRank() {
     <p class="small muted">Classé à la gloire. La barre montre l'avancement dans la chasse, finale comprise.</p>
     <ol class="rank">${gs.map((g, i) => { const me = g.gid === S.gid, why = me ? '' : curseBlock(g), pct = progress(g);
       return `<li class="${me ? 'me' : ''}"><span class="pos">${i + 1}</span><div class="who"><b>${esc(g.name)}${me ? ' (vous)' : ''}</b>
-        <span class="small muted">${where(g)} · ${g.gloire || 0} gloire · ${g.sesterces} S${g.protections && g.protections.egide ? ' · Égide' : ''}${g.protections && g.protections.miroir ? ' · Miroir' : ''}</span>
+        <span class="small muted">${where(g)} · ${g.gloire || 0} gloire · ${g.sesterces} S${me && g.protections && g.protections.egide ? ' · Égide' : ''}${me && g.protections && g.protections.miroir ? ' · Miroir' : ''}</span>
         <span class="bar"><i style="width:${pct}%"></i></span><span class="small">${pct} %${why ? ` · ${why}` : ''}</span></div>
         ${me ? '' : `<button class="btn curse sm" data-rt="${g.gid}" ${why || (B.meta && B.meta.cursesOn === false) ? 'disabled' : ''}>Maudire</button>`}</li>` }).join('')}</ol></section></div></div>`;
   $('#rclose').onclick = closeRank;
@@ -539,7 +557,7 @@ function boardHtml() {
     <b>${esc(g.name)}${g.gid === S.gid ? ' (vous)' : ''}</b>
     <span class="st">${g.done ? 'Terminé' : `Énigme ${Math.min(g.idx + 1, g.total)}/${g.total}`} · ${g.found} trésor${g.found > 1 ? 's' : ''}</span>
     <span class="st">${g.gloire || 0} gloire · ${g.sesterces} S${g.online || g.gid === S.gid ? '' : ' · hors ligne'}</span>
-    ${g.protections && (g.protections.egide || g.protections.miroir) ? `<span class="sh">${[g.protections.egide ? 'Égide' : '', g.protections.miroir ? 'Miroir' : ''].filter(Boolean).join(' · ')}</span>` : ''}
+    ${g.gid === S.gid && g.protections && (g.protections.egide || g.protections.miroir) ? `<span class="sh">${[g.protections.egide ? 'Égide' : '', g.protections.miroir ? 'Miroir' : ''].filter(Boolean).join(' · ')}</span>` : ''}
   </div>`).join('')}</div>${B.ok ? '' : '<p class="net">Réseau perdu : le jeu continue, synchronisation dès le retour du réseau.</p>'}`;
 }
 function drawBoard() { const el = $('#boardwrap'); if (el) el.innerHTML = boardHtml(); const tb = $('#tbtn'); if (tb) tb.textContent = `Temple · ${S.sesterces} S`; const gl = $('#glo'); if (gl) gl.textContent = `${S.gloire || 0} gloire` }
@@ -584,6 +602,7 @@ function joinHtml() {
   <li>Chaque objet trouvé rapporte autant de gloire que de sesterces : 10 sans indice, puis 8, 6 ou 2. Chaque erreur fait perdre 2 et bloque 15 secondes.</li>
   <li>★ Quand une énigme l'indique, une réponse <b>très précise</b> (le mot exact, le nom latin, les deux noms…) rapporte un bonus de 2 gloire et 2 sesterces.</li>
   <li>Au <b>Temple</b>, dépensez vos sesterces en malédictions contre les autres groupes, en protections, en bienfaits pour aider un groupe allié, ou en <b>Fil d'Ariane</b> pour changer d'énigme si elle vous paraît impossible. Chaque groupe reçoit un premier fil gratuit ; le second coûte 10 sesterces.</li>
+  <li>Les protections achetées au Temple sont <b>secrètes</b> : personne ne sait qui en possède une… jusqu'à ce qu'une malédiction s'y brise.</li>
   <li><b>Zeus</b> (votre enseignant·e) surveille tout depuis l'Olympe : sa foudre ignore toutes les protections.</li>
   <li>Un groupe maudit est protégé un moment par les dieux : 3 minutes au début de la chasse, de moins en moins à mesure qu'il avance, 1 minute seulement à la fin. Un groupe qui vient d'ouvrir une énigme est aussi épargné quelques secondes. On ne maudit pas deux fois de suite le même groupe. Le Temple indique qui est protégé, et pour combien de temps.</li>
   <li>Après la 8e énigme, tous les groupes se retrouvent devant la même œuvre pour l'<b>épreuve finale</b> : observer, comprendre, puis une dernière question sur toute la visite. Sans malédictions.</li>

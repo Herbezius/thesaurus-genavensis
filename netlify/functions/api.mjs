@@ -116,7 +116,8 @@ const routes = {
       getAll(s, k.adjPrefix(g.gid)),
       immMap(s, code),
     ]);
-    return json({ meta: publicMeta(meta), now, groups: groups.map(x => publicGroup(x, now, imm)),
+    // Les protections (Égide, Miroir) restent secrètes : chaque groupe ne voit que les siennes.
+    return json({ meta: publicMeta(meta), now, groups: groups.map(x => { const pg = publicGroup(x, now, imm); if (x.gid !== g.gid) pg.protections = {}; return pg }),
       inbox: inbox.map(({ _key, ...c }) => c).sort((a, b) => a.id < b.id ? -1 : 1),
       adj: adj.map(({ _key, ...a }) => a) });
   },
