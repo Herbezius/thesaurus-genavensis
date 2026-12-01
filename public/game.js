@@ -36,7 +36,7 @@ async function sync() {
     const res = await api('sync', { ...ident(), since: S.since || '', state: {
       idx: S.i, found: S.found, sesterces: S.sesterces, gloire: S.gloire || 0, status: S.screen === 'end' ? 'end' : S.screen,
       qStart: S.screen === 'q' && st ? st.t0 : null, done: S.screen === 'end', protections: S.prot, log: S.log.slice(-40),
-      qid: st ? st.id : 0, pending: Object.keys(S.pending || {}), final: S.fin || null } });
+      qid: st ? st.id : 0, pending: Object.keys(S.pending || {}), final: S.fin || null, busy: busyCount() } });
     const wasStarted = !!(B.meta && B.meta.started !== false), known = !!B.meta;
     B = { ...res, ok: true, skew: res.now - Date.now() };
     if (wasStarted !== res.meta.started && S.screen === 'ready') { if (known && res.meta.started) { buzz([200, 100, 200]); toast('C\'est parti ! La chasse est ouverte.') } render() }
@@ -469,11 +469,16 @@ function useAriane() {
   addLog('spend', `Fil d'Ariane : « ${oq.titre} » abandonnée pour une nouvelle énigme (${free ? 'fil offert' : `−${o.prix} sesterces`})`);
   T.arianeConfirm = false; save(); closeTemple(); toast('Le fil d\'Ariane vous guide : voici une nouvelle énigme. Le chrono repart à zéro.'); render(); sync();
 }
+function busyCount() {
+  const q = (S.queue || []).filter(x => ['scene', 'sphinx', 'pandore', 'tantale'].includes(x.kind)).length, st = cur();
+  const live = st && st.fx && st.fx.dedaleUntil > Date.now() ? 1 : 0, later = Object.keys(S.pending || {}).filter(k => ['dedale', 'brouillard'].includes(k)).length;
+  return q + live + later;
+}
 function curseBlock(g) {
   const now = Date.now() + (B.skew || 0), sec = t => { const n = Math.ceil((t - now) / 1000); return n >= 60 ? `${Math.floor(n / 60)} min ${String(n % 60).padStart(2, '0')}` : `${n} s` };
   if (g.done) return 'fini'; if (g.status === 'final') return 'épreuve finale';
   if (S.lt === g.gid) return 'maudit en dernier';
-  if (g.immUntil && g.immUntil > now) return 'protégé encore ' + sec(g.immUntil);
+  if ((g.busy || 0) >= 2) return 'subit déjà 2 malédictions';
   if (g.graceUntil && g.graceUntil > now) return 'libre dans ' + sec(g.graceUntil);
   return '';
 }
@@ -604,7 +609,7 @@ function joinHtml() {
   <li>Au <b>Temple</b>, dépensez vos sesterces en malédictions contre les autres groupes, en protections, en bienfaits pour aider un groupe allié, ou en <b>Fil d'Ariane</b> pour changer d'énigme si elle vous paraît impossible. Chaque groupe reçoit un premier fil gratuit ; le second coûte 10 sesterces.</li>
   <li>Les protections achetées au Temple sont <b>secrètes</b> : personne ne sait qui en possède une… jusqu'à ce qu'une malédiction s'y brise.</li>
   <li><b>Zeus</b> (votre enseignant·e) surveille tout depuis l'Olympe : sa foudre ignore toutes les protections.</li>
-  <li>Un groupe maudit est protégé un moment par les dieux : 3 minutes au début de la chasse, de moins en moins à mesure qu'il avance, 1 minute seulement à la fin. Un groupe qui vient d'ouvrir une énigme est aussi épargné quelques secondes. On ne maudit pas deux fois de suite le même groupe. Le Temple indique qui est protégé, et pour combien de temps.</li>
+  <li>Pas de pitié : un groupe peut être maudit à tout moment… mais on ne maudit pas deux fois de suite le même groupe, un groupe qui vient d'ouvrir une énigme est épargné quelques secondes, et un groupe qui subit déjà 2 malédictions ne peut plus en recevoir avant de s'en sortir. Le Temple indique qui est libre.</li>
   <li>Après la 8e énigme, tous les groupes se retrouvent devant la même œuvre pour l'<b>épreuve finale</b> : observer, comprendre, puis une dernière question sur toute la visite. Sans malédictions.</li>
   <li>Au musée : on marche, on parle bas, on ne touche à rien. Zeus peut retirer de la gloire à ceux qui courent ou crient.</li>
  </ul>

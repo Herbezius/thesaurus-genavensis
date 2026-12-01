@@ -6,7 +6,10 @@ const BOONS = { don5: 5, don10: 10, egide: 15, apollon: 8 };
 const ZEUS_BOONS = ["don5", "don10", "egide", "miroir", "apollon"];
 const MAX_GROUPS = 8;
 const ONLINE_MS = 20000;
-// Immunités dégressives : plus un groupe avance, plus elles raccourcissent.
+// Plus d'immunité après une malédiction (décision du 1er décembre 2026). Garde-fous restants :
+// pas deux fois de suite la même cible, répit en début d'énigme, et au plus MAX_BUSY malédictions en cours ou en attente par groupe.
+const MAX_BUSY = 2;
+// (ancien réglage) Immunités dégressives : plus un groupe avance, plus elles raccourcissent.
 // idx = numéro de l'énigme en cours (0 à 7). Protection après une malédiction : 3 min au début, 1 min à la fin.
 // Délai de grâce au début d'une énigme : 45 s au début, 15 s à la fin.
 const immMs = idx => Math.max(60, 180 - 20 * (idx || 0)) * 1000;
@@ -42,7 +45,7 @@ function publicGroup(g, now, imm) {
   const im = imm && imm[g.gid];
   return { gid: g.gid, name: g.name, players: g.players, idx: g.idx, total: g.total, found: g.found, sesterces: g.sesterces, gloire: g.gloire || 0,
     status: g.status, done: !!g.done, online: now - (g.updated || 0) < ONLINE_MS, protections: g.protections || {},
-    immUntil: im && im.until > now ? im.until : null,
+    immUntil: null, busy: g.busy || 0,
     graceUntil: g.status === "q" && g.qStart && g.qStart + graceMs(g.idx) > now ? g.qStart + graceMs(g.idx) : null };
 }
 async function immMap(s, code) { const out = {}; for (const x of await getAll(s, `g/${code}/imm/`)) out[x._key.split("/").pop()] = x; return out }
@@ -106,6 +109,7 @@ const routes = {
       qStart: st.status === "q" ? num(st.qStart, now, now + 60000) : null, done: !!st.done,
       protections: { egide: num(st.protections?.egide, 0, 1), miroir: num(st.protections?.miroir, 0, 1) },
       qid: num(st.qid, 0, 999), pending: Array.isArray(st.pending) ? st.pending.filter(x => typeof x === "string").slice(0, 6) : [],
+      busy: num(st.busy, 0, 9), since: clean(b.since, 40) || g.since || "",
       log: Array.isArray(st.log) ? st.log.slice(-40) : g.log, updated: now,
     });
     await s.setJSON(k.grp(g.gid), g);
@@ -150,8 +154,8 @@ const routes = {
     const lt = await s.get(k.lt(g.gid));
     if (lt && lt.target === target.gid) return fail(`Vous avez maudit ${target.name} en dernier : choisissez une autre cible.`);
     if (target.status === "final") return fail(`${target.name} affronte l'épreuve finale : les dieux le laissent réfléchir en paix.`);
-    const imm = await s.get(k.imm(target.gid));
-    if (imm && imm.until > now) return fail(`${target.name} est protégé par les dieux encore ${Math.ceil((imm.until - now) / 1000)} s.`);
+    const waiting = (await getAll(s, k.cursePrefix(target.gid), key => key.split("/").pop() > (target.since || ""))).filter(x => x.kind !== "boon" && x.type !== "note").length;
+    if ((target.busy || 0) + waiting >= MAX_BUSY) return fail(`${target.name} subit déjà ${MAX_BUSY} malédictions : attendez qu'il s'en sorte.`);
     if (target.status === "q" && target.qStart && now - target.qStart < graceMs(target.idx)) {
       const wait = Math.ceil((graceMs(target.idx) - (now - target.qStart)) / 1000);
       return fail(`${target.name} vient de commencer son énigme : patientez encore ${wait} s.`);
@@ -160,7 +164,6 @@ const routes = {
     await Promise.all([
       s.setJSON(k.curse(target.gid, c.id), c),
       s.setJSON(k.lt(g.gid), { target: target.gid, ts: now }),
-      s.setJSON(k.imm(target.gid), { until: now + immMs(target.idx), ts: now }),
     ]);
     return json({ ok: true, curse: c });
   },
