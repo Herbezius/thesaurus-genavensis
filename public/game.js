@@ -36,7 +36,7 @@ async function sync() {
     const res = await api('sync', { ...ident(), since: S.since || '', state: {
       idx: S.i, found: S.found, sesterces: S.sesterces, gloire: S.gloire || 0, status: S.screen === 'end' ? 'end' : S.screen,
       qStart: S.screen === 'q' && st ? st.t0 : null, done: S.screen === 'end', protections: S.prot, log: S.log.slice(-40),
-      qid: st ? st.id : 0, pending: Object.keys(S.pending || {}), final: S.fin || null, busy: busyCount() } });
+      qid: st ? st.id : 0, pending: Object.keys(S.pending || {}), final: S.fin || null, busy: busyCount(), recap: (S.qs || []).map(x => ({ id: x.id, pts: x.pts, bonus: x.bonus || 0, err: nErr(x), via: x.via || null, el: x.elapsed == null ? null : x.elapsed, ariane: !!x.ariane })), abandon: S.arianeOld || [] } });
     const wasStarted = !!(B.meta && B.meta.started !== false), known = !!B.meta;
     B = { ...res, ok: true, skew: res.now - Date.now() };
     if (wasStarted !== res.meta.started && S.screen === 'ready') { if (known && res.meta.started) { buzz([200, 100, 200]); toast('C\'est parti ! La chasse est ouverte.') } render() }
@@ -77,7 +77,7 @@ const cur = () => S.qs && S.qs[S.i];
 const elapsed = () => Math.min(DUR, (Date.now() - cur().t0) / 1000);
 const cap = el => el < H1 ? 10 : el < H2 ? 8 : el < H3 ? 6 : 2;
 const nErr = st => st.wrong.length + st.qwrong.length;
-function addLog(kind, text) { S.log.push({ t: Date.now(), kind, text }); if (S.log.length > 60) S.log.shift() }
+function addLog(kind, text) { S.log.push({ t: Date.now(), kind, text }); if (S.log.length > 150) S.log.shift() }
 
 async function join(code, name, players) {
   const res = await api('game/join', { code, name, players });

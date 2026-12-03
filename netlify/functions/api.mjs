@@ -49,7 +49,7 @@ function publicGroup(g, now, imm) {
     graceUntil: g.status === "q" && g.qStart && g.qStart + graceMs(g.idx) > now ? g.qStart + graceMs(g.idx) : null };
 }
 async function immMap(s, code) { const out = {}; for (const x of await getAll(s, `g/${code}/imm/`)) out[x._key.split("/").pop()] = x; return out }
-function publicMeta(m) { return { code: m.code, started: m.started !== false, startedAt: m.startedAt || null, cursesOn: m.cursesOn, boonsOn: m.boonsOn !== false, disabled: m.disabled || [], ended: !!m.ended, total: m.total }; }
+function publicMeta(m) { return { code: m.code, created: m.created || null, started: m.started !== false, startedAt: m.startedAt || null, cursesOn: m.cursesOn, boonsOn: m.boonsOn !== false, disabled: m.disabled || [], ended: !!m.ended, total: m.total }; }
 
 async function loadGame(s, code) {
   code = clean(code, 8).toUpperCase();
@@ -109,8 +109,10 @@ const routes = {
       qStart: st.status === "q" ? num(st.qStart, now, now + 60000) : null, done: !!st.done,
       protections: { egide: num(st.protections?.egide, 0, 1), miroir: num(st.protections?.miroir, 0, 1) },
       qid: num(st.qid, 0, 999), pending: Array.isArray(st.pending) ? st.pending.filter(x => typeof x === "string").slice(0, 6) : [],
-      busy: num(st.busy, 0, 9), since: clean(b.since, 40) || g.since || "",
-      log: Array.isArray(st.log) ? st.log.slice(-40) : g.log, updated: now,
+      busy: num(st.busy, 0, 9),
+      recap: Array.isArray(st.recap) ? st.recap.slice(0, 12).map(r => ({ id: num(r.id, 0, 999), pts: r.pts == null ? null : num(r.pts, 0, 99), bonus: num(r.bonus, 0, 9), err: num(r.err, 0, 99), via: r.via === "joker" ? "joker" : r.via ? "libre" : null, el: r.el == null ? null : num(r.el, 0, 999), ariane: !!r.ariane })) : g.recap,
+      abandon: Array.isArray(st.abandon) ? st.abandon.slice(0, 4).map(x => num(x, 0, 999)) : g.abandon, since: clean(b.since, 40) || g.since || "",
+      log: Array.isArray(st.log) ? st.log.slice(-120) : g.log, updated: now,
     });
     await s.setJSON(k.grp(g.gid), g);
     const since = clean(b.since, 40);
@@ -203,8 +205,8 @@ const routes = {
     const { meta, code } = ctx, k = K(code), now = Date.now();
     const [groups, curses, adj, imm] = await Promise.all([getAll(s, k.grpPrefix), getAll(s, k.cursePrefix()), getAll(s, `g/${code}/adj/`), immMap(s, code)]);
     return json({ meta: publicMeta(meta), now,
-      groups: groups.map(g => ({ ...publicGroup(g, now, imm), log: g.log || [], qid: g.qid, qStart: g.qStart, pending: g.pending || [], final: g.final || null })),
-      curses: curses.map(({ _key, ...c }) => c).sort((a, b) => a.id < b.id ? 1 : -1).slice(0, 80),
+      groups: groups.map(g => ({ ...publicGroup(g, now, imm), log: g.log || [], qid: g.qid, qStart: g.qStart, pending: g.pending || [], final: g.final || null, recap: g.recap || [], abandon: g.abandon || [], joined: g.created || null })),
+      curses: curses.map(({ _key, ...c }) => c).sort((a, b) => a.id < b.id ? 1 : -1).slice(0, b.full ? 1000 : 80),
       adj: adj.map(({ _key, ...a }) => a) });
   },
 

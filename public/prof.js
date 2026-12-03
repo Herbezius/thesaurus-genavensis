@@ -36,10 +36,10 @@ function render() {
   if (!P) { a.innerHTML = loginHtml(); bindLogin(); return }
   a.innerHTML = `
 <header class="top"><div><div class="eyebrow">Espace enseignant</div><h1>Thesaurus Genavensis</h1></div>
- <div class="tabs" role="group" aria-label="Rubriques">${[['live', 'Olympe'], ['rep', 'Repérage'], ['sol', 'Solutions']].map(([k, l]) => `<button data-t="${k}" aria-pressed="${TAB === k}">${l}</button>`).join('')}<a class="btn ghost" href="apercu.html" target="_blank" rel="noopener" style="text-decoration:none">Scènes de la Colère ↗</a></div></header>
+ <div class="tabs" role="group" aria-label="Rubriques">${[['live', 'Olympe'], ['bilan', 'Bilan'], ['rep', 'Repérage'], ['sol', 'Solutions']].map(([k, l]) => `<button data-t="${k}" aria-pressed="${TAB === k}">${l}</button>`).join('')}<a class="btn ghost" href="apercu.html" target="_blank" rel="noopener" style="text-decoration:none">Scènes de la Colère ↗</a></div></header>
 <div id="tab"></div>`;
   a.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { TAB = b.dataset.t; render() });
-  if (TAB === 'live') drawLive(); else if (TAB === 'rep') drawRep(); else drawSol();
+  if (TAB === 'live') drawLive(); else if (TAB === 'bilan') { drawBilan(); poll() } else if (TAB === 'rep') drawRep(); else drawSol();
 }
 function loginHtml() { return `
 <header><div class="eyebrow">Espace enseignant</div><h1>Thesaurus Genavensis</h1></header>
@@ -56,8 +56,12 @@ function loginHtml() { return `
  <label for="rc">Code de la partie<input type="text" id="rc" style="font-family:var(--mono);text-transform:uppercase"></label>
  <label for="rk">Clé enseignant<input type="text" id="rk" style="font-family:var(--mono)"></label>
  <button class="btn ghost" id="resume">Reprendre</button>
-</section>` }
+</section>
+${(() => { const h = hist(), ks = Object.keys(h).sort((a, b) => h[b].saved - h[a].saved); return ks.length ? `<section class="card" style="max-width:520px"><h2>Bilans des parties précédentes</h2>
+ <p class="small muted">Enregistrés sur cet appareil, même après l'effacement de la partie sur le serveur.</p>
+ <ul class="hist">${ks.map(k => { const d = h[k].data, gs = d.groups || []; return `<li><button class="link" data-bil="${esc(k)}">Partie ${esc(k)}</button> <span class="small muted">${dateFr((d.meta && d.meta.created) || h[k].saved)} · ${gs.length} groupe${gs.length > 1 ? 's' : ''}</span></li>` }).join('')}</ul></section>` : '' })()}` }
 function bindLogin() {
+  document.querySelectorAll('[data-bil]').forEach(b => b.onclick = () => showSaved(b.dataset.bil));
   const go = async () => { const e = $('#lerr'); try { const r = await api('game/create', { password: $('#pw').value }); P = { code: r.code, profToken: r.profToken }; ls(PKEY, P); render(); poll() } catch (x) { e.hidden = false; e.textContent = x.message } };
   $('#create').onclick = go; $('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') go() });
   $('#resume').onclick = async () => { P = { code: $('#rc').value.trim().toUpperCase(), profToken: $('#rk').value.trim() }; try { BD = await api('prof/board', auth()); ls(PKEY, P); render() } catch (x) { P = null; toast(x.message) } };
@@ -153,9 +157,92 @@ async function zeus(gid, v, motif) {
   } catch (x) { toast(x.message) }
 }
 async function setSettings(b) { try { const r = await api('prof/settings', { ...auth(), ...b }); BD.meta = r.meta; toast('Réglages enregistrés.') } catch (x) { toast(x.message) } }
+/* ---------- bilan enseignant ---------- */
+const HKEY = 'thesaurus-prof-bilans-v1';
+const hist = () => ls(HKEY) || {};
+function keepBilan(code, data) { // copie locale de chaque partie, consultable même après effacement du serveur
+  if (!code || !data) return; const h = hist(); h[code] = { saved: Date.now(), data }; const keys = Object.keys(h).sort((a, b) => h[b].saved - h[a].saved);
+  keys.slice(25).forEach(k => delete h[k]); try { ls(HKEY, h) } catch { delete h[keys[keys.length - 1]]; try { ls(HKEY, h) } catch { } }
+}
+const msec = s => s == null ? '—' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const dateFr = t => t ? new Date(t).toLocaleString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+const cName = c => c.kind === 'boon' ? ((BOONS[c.type] || PROTECTIONS[c.type] || {}).nom || c.type) : (CURSES[c.type]?.nom || c.type) + (c.scene ? ' : ' + ((SCENES.find(x => x.id === c.scene) || {}).nom || c.scene) : '');
+function bilanStats(D) {
+  const cs = (D.curses || []).filter(c => c.type !== 'note');
+  return D.groups.map(g => {
+    const R = (g.recap || []).filter(r => r.pts !== null && r.pts !== undefined), ok = R.filter(r => r.pts > 0), times = ok.map(r => r.el).filter(x => x != null);
+    const sent = cs.filter(c => !c.zeus && c.from === g.gid && c.kind !== 'boon'), recv = cs.filter(c => c.to === g.gid && c.kind !== 'boon');
+    const bGive = cs.filter(c => c.kind === 'boon' && c.from === g.gid), bGet = cs.filter(c => c.kind === 'boon' && c.to === g.gid);
+    const zeusC = cs.filter(c => c.zeus && c.to === g.gid), zeusA = (D.adj || []).filter(a => a.gid === g.gid);
+    const log = g.log || [], blocked = log.filter(l => /Égide|Miroir/.test(l.text) && l.kind === 'recv').length;
+    return { g, R, ok, sent, recv, bGive, bGet, zeusC, zeusA, blocked,
+      avg: times.length ? times.reduce((a, b) => a + b, 0) / times.length : null,
+      stars: R.filter(r => r.bonus).length, jokers: R.filter(r => r.via === 'joker').length, fails: R.filter(r => r.pts === 0).length,
+      errs: R.reduce((a, r) => a + (r.err || 0), 0), ariane: (g.abandon || []).length,
+      finale: g.final && g.final.sent ? g.final.score : null };
+  }).sort((a, b) => (b.g.gloire || 0) - (a.g.gloire || 0) || b.g.found - a.g.found);
+}
+function bilanHtml(D, code, savedAt) {
+  const S = bilanStats(D), q = id => QUIZ.find(x => x.id === id) || { titre: '?', salle: '' };
+  const allC = (D.curses || []).filter(c => c.type !== 'note');
+  const head = `<section class="card bilan-head"><div class="top"><h2>Bilan de la partie ${esc(code)}</h2><span class="no-print"><button class="btn ghost sm" id="bprint">Imprimer / PDF</button> <button class="btn ghost sm" id="bcsv">Télécharger (tableur)</button></span></div>
+    <p class="small muted">${D.meta && D.meta.created ? 'Partie créée le ' + dateFr(D.meta.created) + '. ' : ''}${savedAt ? 'Copie enregistrée sur cet appareil le ' + dateFr(savedAt) + '.' : 'Données en direct, mises à jour toutes les 3 secondes.'}
+    ${S.length} groupes · ${allC.filter(c => !c.zeus && c.kind !== 'boon').length} malédictions lancées entre groupes · ${allC.filter(c => c.kind === 'boon').length} bienfaits · ${allC.filter(c => c.zeus).length + (D.adj || []).length} interventions de Zeus.</p></section>`;
+  const table = `<section class="card"><h3>Vue d'ensemble</h3><div class="tblwrap"><table class="btab"><thead><tr><th>#</th><th>Groupe</th><th>Gloire</th><th>Trésors</th><th>Ratées</th><th>Temps moyen</th><th>Erreurs</th><th>Joker</th><th>★ Précis</th><th>Fil d'Ariane</th><th>Malédictions lancées / reçues</th><th>Bienfaits donnés / reçus</th><th>Zeus</th><th>Finale</th><th>S restants</th></tr></thead><tbody>
+    ${S.map((x, i) => `<tr><td>${i + 1}</td><td><b>${esc(x.g.name)}</b><br><span class="small muted">${esc((x.g.players || []).join(', '))}</span></td><td><b>${x.g.gloire || 0}</b></td><td>${x.g.found}</td><td>${x.fails}</td><td>${msec(x.avg)}</td><td>${x.errs}</td><td>${x.jokers}</td><td>${x.stars}</td><td>${x.ariane}</td><td>${x.sent.length} / ${x.recv.length}</td><td>${x.bGive.length} / ${x.bGet.length}</td><td>${x.zeusC.length + x.zeusA.length}</td><td>${x.finale == null ? '—' : '+' + x.finale}</td><td>${x.g.sesterces}</td></tr>`).join('')}
+    </tbody></table></div><p class="small muted">Temps moyen : sur les énigmes réussies (5 min au maximum). ★ Précis : réponses qui ont décroché le bonus de précision. Zeus : malédictions et ajustements de gloire ou de sesterces.</p></section>`;
+  const cards = S.map((x, i) => {
+    const zeusLines = [...x.zeusC.map(c => ({ t: c.ts, txt: `Malédiction : ${cName(c)}${c.reason ? ` — motif : ${c.reason}` : ''}` })), ...x.zeusA.map(a => ({ t: a.ts || a.id, txt: `${a.amount > 0 ? '+' : ''}${a.amount} ${a.kind === 'gloire' ? 'gloire' : 'sesterces'} — ${a.reason || ''}` }))].sort((a, b) => (a.t > b.t ? 1 : -1));
+    const msgs = x.sent.filter(c => c.msg);
+    return `<section class="card bilan-g"><div class="top"><h3>${i + 1}. ${esc(x.g.name)}</h3><span class="small muted">${esc((x.g.players || []).join(', '))}</span></div>
+      <table class="btab small"><thead><tr><th>N°</th><th>Œuvre</th><th>Résultat</th><th>Temps</th><th>Erreurs</th><th>Gloire</th></tr></thead><tbody>
+      ${x.g.recap && x.g.recap.length ? x.g.recap.map((r, k) => { const o = q(r.id); return `<tr><td>${k + 1}</td><td>${esc(o.titre)}<br><span class="muted">${esc(o.salle)}${r.ariane ? ' · reçue par le Fil d\'Ariane' : ''}</span></td><td>${r.pts == null ? '<span class="muted">pas faite</span>' : r.pts === 0 ? '<b style="color:var(--curse)">ratée</b>' : r.via === 'joker' ? 'trouvée au joker' : 'trouvée'}</td><td>${msec(r.el)}</td><td>${r.err || 0}</td><td>${r.pts ? `+${r.pts + (r.bonus || 0)}${r.bonus ? ' ★' : ''}` : '—'}</td></tr>` }).join('') : '<tr><td colspan="6" class="muted">Pas encore de données (le groupe n\'a pas synchronisé depuis la mise à jour).</td></tr>'}
+      ${x.finale != null ? `<tr><td>9</td><td>Épreuve finale : ${esc(FINALE.titre)}</td><td>terminée</td><td>—</td><td>—</td><td>+${x.finale}</td></tr>` : ''}
+      </tbody></table>
+      ${(x.g.abandon || []).length ? `<p class="small"><b>Énigmes abandonnées avec le Fil d'Ariane :</b> ${x.g.abandon.map(id => esc(q(id).titre)).join(', ')}</p>` : ''}
+      <div class="bcols">
+        <div><b class="small">Malédictions lancées (${x.sent.length})</b>${x.sent.length ? `<ul class="small">${x.sent.slice().reverse().map(c => `<li>${hm(c.ts)} · ${esc(cName(c))} → ${esc(c.toName)}${c.msg ? ` <i>« ${esc(c.msg)} »</i>` : ''}</li>`).join('')}</ul>` : '<p class="small muted">Aucune.</p>'}</div>
+        <div><b class="small">Malédictions reçues (${x.recv.length}${x.blocked ? `, dont ${x.blocked} arrêtée${x.blocked > 1 ? 's' : ''} par une protection` : ''})</b>${x.recv.length ? `<ul class="small">${x.recv.slice().reverse().map(c => `<li>${hm(c.ts)} · ${esc(cName(c))} de ${c.zeus ? 'Zeus' : esc(c.fromName)}${c.reflected ? ' (renvoyée par un Miroir)' : ''}</li>`).join('')}</ul>` : '<p class="small muted">Aucune.</p>'}</div>
+        <div><b class="small">Bienfaits</b>${x.bGive.length + x.bGet.length ? `<ul class="small">${x.bGive.slice().reverse().map(c => `<li>donné : ${esc(cName(c))} → ${esc(c.toName)}</li>`).join('')}${x.bGet.slice().reverse().map(c => `<li>reçu : ${esc(cName(c))} de ${esc(c.fromName)}</li>`).join('')}</ul>` : '<p class="small muted">Aucun.</p>'}</div>
+        <div><b class="small">Zeus</b>${zeusLines.length ? `<ul class="small">${zeusLines.map(z => `<li>${esc(z.txt)}</li>`).join('')}</ul>` : '<p class="small muted">Aucune intervention.</p>'}</div>
+      </div>
+      ${msgs.length ? `<p class="small"><b>Messages envoyés avec leurs malédictions :</b> ${msgs.map(c => `« ${esc(c.msg)} »`).join(' · ')}</p>` : ''}
+      <details class="no-print"><summary class="small">Journal complet du groupe</summary><ul class="small">${(x.g.log || []).map(l => `<li>${hm(l.t)} · ${esc(l.text)}</li>`).join('')}</ul></details>
+    </section>`;
+  }).join('');
+  return head + table + cards;
+}
+function bilanCsv(D, code) {
+  const S = bilanStats(D), q = id => QUIZ.find(x => x.id === id) || { titre: '?' }, cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['Partie', 'Rang', 'Groupe', 'Joueurs', 'Gloire', 'Trésors', 'Ratées', 'Temps moyen', 'Erreurs', 'Joker', 'Précis', "Fil d'Ariane", 'Malédictions lancées', 'Malédictions reçues', 'Bienfaits donnés', 'Bienfaits reçus', 'Interventions de Zeus', 'Finale', 'Sesterces restants']];
+  S.forEach((x, i) => rows.push([code, i + 1, x.g.name, (x.g.players || []).join(', '), x.g.gloire || 0, x.g.found, x.fails, msec(x.avg), x.errs, x.jokers, x.stars, x.ariane, x.sent.length, x.recv.length, x.bGive.length, x.bGet.length, x.zeusC.length + x.zeusA.length, x.finale ?? '', x.g.sesterces]));
+  rows.push([]); rows.push(['Partie', 'Groupe', 'N°', 'Œuvre', 'Résultat', 'Temps', 'Erreurs', 'Gloire', 'Bonus précision', "Fil d'Ariane"]);
+  S.forEach(x => (x.g.recap || []).forEach((r, k) => rows.push([code, x.g.name, k + 1, q(r.id).titre, r.pts == null ? 'pas faite' : r.pts === 0 ? 'ratée' : r.via === 'joker' ? 'joker' : 'trouvée', msec(r.el), r.err || 0, r.pts ? r.pts + (r.bonus || 0) : 0, r.bonus ? 'oui' : '', r.ariane ? 'oui' : ''])));
+  rows.push([]); rows.push(['Partie', 'Heure', 'De', 'À', 'Malédiction ou bienfait', 'Message', 'Motif de Zeus']);
+  (D.curses || []).filter(c => c.type !== 'note').slice().reverse().forEach(c => rows.push([code, hm(c.ts), c.zeus ? 'Zeus' : c.fromName, c.toName, cName(c), c.msg || '', c.reason || '']));
+  const blob = new Blob(['﻿' + rows.map(r => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `bilan-thesaurus-${code}.csv`; document.body.appendChild(a); a.click(); a.remove();
+}
+function bindBilan(D, code) {
+  const p = $('#bprint'); if (p) p.onclick = () => window.print();
+  const c = $('#bcsv'); if (c) c.onclick = () => bilanCsv(D, code);
+}
+async function drawBilan() {
+  const t = $('#tab'); if (!t) return;
+  if (!BD) { t.innerHTML = '<section class="card"><p class="muted">Chargement…</p></section>'; return }
+  const open = t.querySelector('details[open]') ? [...t.querySelectorAll('details')].map(d => d.open) : null;
+  t.innerHTML = bilanHtml(BD, P.code); bindBilan(BD, P.code);
+  if (open) t.querySelectorAll('details').forEach((d, i) => { if (open[i]) d.open = true });
+}
+function showSaved(code) {
+  const h = hist()[code]; if (!h) return;
+  const a = $('#app'); a.innerHTML = `<header class="no-print"><div class="eyebrow">Espace enseignant · bilan enregistré</div><h1>Thesaurus Genavensis</h1><button class="btn ghost sm" id="bback">← Retour</button></header><div id="tab"></div>`;
+  $('#tab').innerHTML = bilanHtml(h.data, code, h.saved); bindBilan(h.data, code); $('#bback').onclick = () => render(); window.scrollTo(0, 0);
+}
+
 async function poll() {
-  if (!P || TAB !== 'live') return;
-  try { BD = await api('prof/board', auth()); fillLive() }
+  if (!P || !['live', 'bilan'].includes(TAB)) return;
+  try { BD = await api('prof/board', { ...auth(), full: true }); keepBilan(P.code, BD); if (TAB === 'live') fillLive(); else drawBilan() }
   catch (x) { if (x.status === 404 || x.status === 403) { toast('Partie introuvable : elle a peut-être été effacée.'); ls(PKEY, null); P = null; render() } }
 }
 setInterval(poll, 3000);

@@ -440,6 +440,23 @@ td.n,th.n{font-family:var(--mono);text-align:right;white-space:nowrap;font-varia
 .rule-dots i{width:9px;height:9px;border-radius:50%;background:#c9c0ae}
 .rule-dots i.on{background:#d2232a;transform:scale(1.25)}
 @keyframes ruleIn{from{opacity:0;transform:translateX(40px) rotate(2deg)}to{opacity:1;transform:none}}
+
+/* ---------- Bilan enseignant ---------- */
+.tblwrap{overflow-x:auto}
+.btab{width:100%;border-collapse:collapse;font-size:14px}
+.btab th,.btab td{border-bottom:1px solid var(--line,#ddd);padding:6px 8px;text-align:left;vertical-align:top}
+.btab th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted,#666)}
+.btab.small{font-size:13px}
+.bcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.bcols ul,.bilan-g details ul{margin:4px 0 0;padding-left:18px}
+.hist{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+@media print{
+  .no-print,header .tabs,.tabs,#toast,.btn{display:none!important}
+  body{background:#fff!important;color:#000}
+  .card{box-shadow:none!important;border:1px solid #ccc;break-inside:avoid;page-break-inside:avoid}
+  .bilan-g{break-before:auto}
+  .tblwrap{overflow:visible}
+}
 @media (prefers-reduced-motion:reduce){.sc *{animation-duration:.01s!important;animation-iteration-count:1!important}}
 
 .sc-hourglass{transform-origin:50% 50%;animation:spin 2.4s ease-in-out infinite}
