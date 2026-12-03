@@ -392,7 +392,7 @@ function finalHtml() {
   if (f.step === 0) return `${head}
 <section class="card">
  <div class="eyebrow">9e trésor · commun à tous les groupes</div>
- <h2>${esc(F.titre)}</h2><p class="muted">${esc(F.artiste)} · ${esc(F.salle)}</p>
+ <h2>${esc(F.titre)}</h2><p class="muted">${esc(F.artiste)} · Les Beaux-Arts, à l'étage</p>
  <p>${esc(F.intro)}</p>
  <p class="hint">${esc(F.regarder)}</p>
  <p class="small muted">Pendant l'épreuve finale, aucune malédiction ne peut vous atteindre.</p>
@@ -481,6 +481,16 @@ function arianeHtml() {
      <span class="d">${T.arianeConfirm && !why ? '<b>Touchez encore pour confirmer :</b> votre énigme actuelle sera abandonnée.' : esc(why || o.desc)}</span></button></div>`;
 }
 const isUp = q => q.zone === 'etage';
+// Les élèves ne connaissent pas les numéros de salle : on décrit ce qu'il y a dans chaque espace.
+const LIEUX = {
+  cour: 'La cour : les grosses pierres romaines gravées en latin (autels, borne, inscriptions)',
+  '113': 'La salle de la Grèce : vases peints, amphores et sculptures en marbre',
+  '114': 'La salle des petits trésors : vitrines de bagues, scarabées et coupes',
+  '115': "La salle de Rome : grandes statues, tombeaux sculptés, bronzes et objets en verre",
+  '0203': "La petite salle de Genève antique : un dieu gaulois et un plat d'argent",
+  etage: 'Les Beaux-Arts, à l\'étage : tableaux et sculptures inspirés des mythes',
+};
+const lieu = q => LIEUX[q.zone] || q.salle;
 function pickAriane() {
   const used = new Set((S.qs || []).map(x => x.id).concat(S.arianeOld || [], [FINALE.qid])), here = quiz(cur().id);
   const pool = QUIZ.filter(q => !used.has(q.id) && !q.off); if (!pool.length) return null;
@@ -721,8 +731,8 @@ function updateQ(force) {
     if (lastLv !== null && lv > lastLv) buzz([80]); lastLv = lv;
     const hasVid = q.video && VID[q.video];
     const h = [];
-    if (st.fx.apollon) h.push(`<p class="hint"><b>Faveur d'Apollon · Lieu</b><br>${esc(q.salle)}</p>`);
-    else if (lv >= 1) h.push(st.fx.noSalle ? `<p class="hint cursed"><b>Brouillard des Enfers</b><br>L'indice de salle a disparu dans la brume.</p>` : `<p class="hint"><b>Indice 1 · Lieu</b><br>${esc(q.salle)}</p>`);
+    if (st.fx.apollon) h.push(`<p class="hint"><b>Faveur d'Apollon · Lieu</b><br>${esc(lieu(q))}</p>`);
+    else if (lv >= 1) h.push(st.fx.noSalle ? `<p class="hint cursed"><b>Brouillard des Enfers</b><br>L'indice de salle a disparu dans la brume.</p>` : `<p class="hint"><b>Indice 1 · Lieu</b><br>${esc(lieu(q))}</p>`);
     if (lv >= 1 && hasVid && !ded) h.push(`<p class="hint"><b>Indice · L'énigme</b><br>« ${esc(q.enigme)} »</p>`);
     if (lv >= 2) h.push(`<p class="hint"><b>Indice 2 · L'œuvre</b><br>${esc(q.indice)}</p>`);
     if (lv >= 3 && st.fx.noJoker) h.push(`<p class="hint cursed"><b>Supplice de Tantale</b><br>Le joker est hors d'atteinte : tapez votre réponse.</p>`);
@@ -750,7 +760,7 @@ function resHtml() {
 </section>
 <section class="card">
  ${ph ? `<img class="photo" src="${ph}" alt="Votre photo de l'œuvre">` : ''}
- <div class="eyebrow">${esc(q.salle)} · inv. ${esc(q.inv)}</div>
+ <div class="eyebrow">${esc(lieu(q))}</div>
  <h2>${esc(q.titre)}</h2>
  <p>${esc(q.expl)}</p>
  <a href="${esc(q.url)}" target="_blank" rel="noopener" class="link">Fiche du musée ↗</a>

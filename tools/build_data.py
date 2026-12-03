@@ -287,7 +287,7 @@ SCENES = [
 
 FINALE = dict(qid=29, titre="Homère chantant son Odyssée", artiste="Jean-Pierre Saint-Ours", salle="Salle 408", inv="1983-0017",
   url="https://www.mahmah.ch/collection/oeuvres/homere-chantant-son-odyssee-lentree-dune-bourgade-de-grece/1983-0017",
-  intro="Les dieux convoquent tous les groupes devant une seule et même œuvre : le tableau de Saint-Ours où le vieil Homère chante l'Odyssée à l'entrée d'un village grec. Rendez-vous en salle 408.",
+  intro="Les dieux convoquent tous les groupes devant une seule et même œuvre : le tableau de Saint-Ours où le vieil Homère chante l'Odyssée à l'entrée d'un village grec. Rendez-vous aux Beaux-Arts, à l'étage, devant ce grand tableau.",
   regarder="Avant de répondre, observez le tableau une minute en silence. Qui écoute vraiment ? Qui regarde ailleurs ? Où tombe la lumière ?",
   mcq=[
    dict(q="Au-dessus d'Homère se dresse le buste d'Athéna. Pourquoi le peintre a-t-il choisi cette déesse-là ?",
