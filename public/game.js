@@ -94,6 +94,7 @@ async function join(code, name, players) {
 }
 function begin() {
   if (!B.meta || B.meta.started === false) return;
+  if (S.i === 0 && !S.rulesSeen) { S.queue = S.queue || []; if (!S.queue.some(x => x.kind === 'rules')) S.queue.unshift({ kind: 'rules', step: 0 }); save(); showOverlay(); return }
   const st = cur(); st.t0 = Date.now();
   const by = n => typeof S.pending[n] === 'string' ? S.pending[n] : '';
   st.fx = { dedaleUntil: S.pending.dedale ? Date.now() + 60000 : 0, noSalle: !!S.pending.brouillard, noJoker: !!S.pending.tantale, apollon: !!S.pending.apollon, by: { dedale: by('dedale'), brouillard: by('brouillard'), tantale: by('tantale') } };
@@ -142,6 +143,20 @@ function incoming(c) {
   addLog('recv', `${nom} (${from})${c.msg ? ' — « ' + c.msg + ' »' : ''}`);
   splash({ from: c.fromName, type: c.type, msg: c.msg, reflected: c.reflected });
   applyCurse(c.type, c.fromName);
+}
+const RULES = [{ t: 'QUELQUES RAPPELS' }, { t: 'ON NE COURT PAS', i: 'run' }, { t: 'ON NE CRIE PAS', i: 'shout' }, { t: 'ON NE MANGE PAS', i: 'eat' },
+  { t: 'ON NE SE BOUSCULE PAS', i: 'push' }, { t: 'ON NE MET PAS LE SON DU TÉLÉPHONE', i: 'sound' }, { t: 'ON NE TOUCHE PAS AUX ŒUVRES', i: 'touch' }];
+function ruleIcon(k) {
+  const fig = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="-34" r="8"/>`;
+  const art = {
+    run: `${fig(100, 108)}<path d="M2 -24 L-6 4 L10 22 L4 44 M-6 4 L-22 20 L-30 40 M0 -20 L18 -6 L30 -14 M0 -20 L-18 -10 L-28 -20" stroke="#1d1d1d" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M42 84 h20 M36 100 h22 M44 116 h16" stroke="#1d1d1d" stroke-width="5" stroke-linecap="round"/>`,
+    shout: `<circle cx="80" cy="92" r="26" fill="#1d1d1d"/><path d="M80 118 v34 M80 128 l-18 18 M80 128 l18 18" stroke="#1d1d1d" stroke-width="8" stroke-linecap="round"/><ellipse cx="92" cy="98" rx="8" ry="10" fill="#fff"/><path d="M118 74 l16 -10 M122 92 h20 M118 110 l16 10" stroke="#1d1d1d" stroke-width="6" stroke-linecap="round"/>`,
+    eat: `<path d="M64 76 Q100 60 136 76 L128 92 Q100 82 72 92 Z" fill="#1d1d1d"/><rect x="70" y="96" width="60" height="8" rx="4" fill="#1d1d1d"/><path d="M68 110 Q100 128 132 110 L126 124 Q100 136 74 124 Z" fill="#1d1d1d"/><circle cx="86" cy="70" r="2.5" fill="#fff"/><circle cx="104" cy="66" r="2.5" fill="#fff"/><circle cx="118" cy="72" r="2.5" fill="#fff"/>`,
+    push: `${fig(78, 112)}<path d="M0 -24 L-2 12 L-10 44 M-2 12 L8 44 M0 -18 L24 -10" stroke="#1d1d1d" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>${fig(128, 112)}<path d="M-2 -24 L4 12 L-6 44 M4 12 L14 44 M-2 -18 L-20 -6" stroke="#1d1d1d" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M100 78 l4 -8 M108 84 l8 -4" stroke="#1d1d1d" stroke-width="4" stroke-linecap="round"/>`,
+    sound: `<rect x="72" y="58" width="56" height="94" rx="10" fill="#1d1d1d"/><rect x="78" y="68" width="44" height="66" rx="3" fill="#fff"/><circle cx="100" cy="143" r="4" fill="#fff"/><path d="M88 108 h6 l8 -8 v24 l-8 -8 h-6 z" fill="#1d1d1d"/><path d="M106 104 q6 8 0 16 M111 99 q11 13 0 26" stroke="#1d1d1d" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+    touch: `<rect x="96" y="54" width="44" height="58" rx="2" fill="none" stroke="#1d1d1d" stroke-width="6"/><path d="M104 102 l10 -16 l8 10 l6 -8 l8 14 z" fill="#1d1d1d"/><path d="M58 150 L58 104 Q58 96 66 96 Q74 96 74 104 L74 120 L74 92 Q74 84 82 84 Q90 84 90 92 L90 120 L90 98 Q90 90 98 90 Q106 90 106 98 L106 124 L106 110 Q106 104 112 104 Q118 104 118 110 L118 136 Q118 156 98 160 L74 160 Q58 158 58 150 Z" fill="#1d1d1d"/>`,
+  };
+  return `<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="#fff"/>${art[k]}<circle cx="100" cy="100" r="84" fill="none" stroke="#d2232a" stroke-width="16"/><path d="M41 41 L159 159" stroke="#d2232a" stroke-width="16"/></svg>`;
 }
 const TANTALE_S = 30, SPHINX_INTRO = 5000;
 const SPHINX_SVG = `<div class="sc-bg" style="background:radial-gradient(circle at 50% 30%,#f7d58a,#c9893a 45%,#5a2f1a 100%)"></div>
@@ -231,6 +246,18 @@ function showOverlay() {
   const ov = $('#ov'), it = (S.queue || [])[0];
   if (!it) { ov.hidden = true; ov.innerHTML = ''; return }
   ov.hidden = false;
+  if (it.kind === 'rules') {
+    const P = RULES[it.step], last = it.step === RULES.length - 1;
+    ov.innerHTML = `<div class="overlay rules-ov" id="rulesov" role="button" tabindex="0" aria-label="Panneau suivant">
+      <div class="rule-card${it.step === 0 ? ' intro' : ''}" style="--i:${it.step}">
+        ${it.step === 0 ? `<div class="rule-big">${P.t}</div><div class="rule-sub">avant d'entrer dans les salles</div>` : `<div class="rule-top">DANS UN MUSÉE,</div>
+        <div class="rule-ico">${ruleIcon(P.i)}</div><div class="rule-big">${P.t}</div>`}
+      </div>
+      <div class="rule-foot"><div class="rule-dots">${RULES.map((_, k) => `<i class="${k === it.step ? 'on' : ''}"></i>`).join('')}</div>${last ? 'Touchez pour commencer la chasse' : 'Touchez pour continuer'}</div></div>`;
+    const go = () => { if (S.queue[0] !== it) return; if (!last) { it.step++; save(); showOverlay(); return } S.queue.shift(); S.rulesSeen = true; save(); showOverlay(); begin() };
+    $('#rulesov').onclick = go; $('#rulesov').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') go() };
+    return;
+  }
   if (it.kind === 'tantale') {
     if (!it.started) { it.started = Date.now(); save() }
     ov.innerHTML = `<div class="overlay tantale-ov"><div class="ov">

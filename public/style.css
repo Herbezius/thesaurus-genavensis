@@ -424,6 +424,22 @@ td.n,th.n{font-family:var(--mono);text-align:right;white-space:nowrap;font-varia
 @keyframes mirTurn{50%{transform:rotateY(180deg)}}
 .sc-tongue{transform-box:view-box;animation:tongue 1.6s steps(1) infinite;animation-delay:calc(var(--i) * -.37s)}@keyframes tongue{0%,70%{opacity:0}71%,85%{opacity:1}86%,100%{opacity:0}}
 .stoned .sc-tongue{animation:none;opacity:0}
+
+/* Panneaux de consignes au départ */
+.rules-ov{display:grid!important;grid-template-rows:1fr auto;place-items:center;cursor:pointer;background:#f4efe2!important;color:#1d1d1d;text-align:center;user-select:none}
+.rule-card{width:min(88vw,420px);background:#fff;border:6px solid #1d1d1d;border-radius:18px;padding:22px 18px 26px;box-shadow:0 14px 0 #1d1d1d22;animation:ruleIn .45s cubic-bezier(.2,1.4,.4,1) both}
+.rule-card.intro{background:#1d1d1d;color:#f4efe2;padding:48px 18px;min-height:300px;display:grid;place-content:center}
+.rule-card.intro .rule-big{font-size:clamp(34px,11vw,54px)}
+.rule-top{font-weight:800;font-size:clamp(20px,6vw,28px);letter-spacing:.08em;color:#d2232a;margin-bottom:10px}
+.rule-ico{width:min(52vw,210px);margin:6px auto 14px}
+.rule-ico svg{width:100%;display:block}
+.rule-big{font-family:Marcellus,Georgia,serif;font-size:clamp(28px,9vw,44px);line-height:1.08;font-weight:700}
+.rule-sub{margin-top:12px;font-size:17px;opacity:.75}
+.rule-foot{padding:16px 0 calc(20px + env(safe-area-inset-bottom,0px));font-size:15px;color:#5a5048}
+.rule-dots{display:flex;gap:7px;justify-content:center;margin-bottom:8px}
+.rule-dots i{width:9px;height:9px;border-radius:50%;background:#c9c0ae}
+.rule-dots i.on{background:#d2232a;transform:scale(1.25)}
+@keyframes ruleIn{from{opacity:0;transform:translateX(40px) rotate(2deg)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.sc *{animation-duration:.01s!important;animation-iteration-count:1!important}}
 
 .sc-hourglass{transform-origin:50% 50%;animation:spin 2.4s ease-in-out infinite}
