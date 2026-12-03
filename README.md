@@ -1,5 +1,11 @@
 # Thesaurus Genavensis
 
+## Adresses en ligne
+
+- Jeu (élèves) : https://thesaurus-genavensis.netlify.app/
+- Espace enseignant (Olympe) : https://thesaurus-genavensis.netlify.app/prof.html
+- Aperçu des scènes : https://thesaurus-genavensis.netlify.app/apercu.html
+
 Chasse au trésor et guerre des malédictions au Musée d'art et d'histoire de Genève, pour des groupes de 2 à 4 élèves (4 à 8 groupes par partie).
 
 - `/` : le jeu des élèves (code de partie, 8 énigmes, Temple des malédictions)
