@@ -47,7 +47,7 @@
   $('#name').textContent = sc.nom;
   $('#fact').innerHTML = `<h3>Le savais-tu ?</h3><p>${esc(sc.fact)}</p>${sc.voir ? `<p class="voir">À voir au musée : ${esc(sc.voir)}.</p>` : ''}<h3>Question flash</h3><p>${esc(sc.flash.q)}</p><p class="voir">Réponse : ${esc(sc.flash.ok)} · autres choix : ${sc.flash.bad.map(esc).join(', ')}</p>`;
   window.TGScenes.slow(document.querySelector('#stage .sc'), k);
-  if (frozen) document.querySelectorAll('#stage *').forEach(e => e.style.animationPlayState = 'paused');
+  if (frozen) { document.querySelectorAll('#stage *').forEach(e => e.style.animationPlayState = 'paused'); const r = document.querySelector('#stage .sc'); if (r) r.style.animation = 'none' }
   tick();
  }
  function tick() {

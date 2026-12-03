@@ -8,17 +8,25 @@ const beard = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})">
 
 const ART = {
   meduse: () => {
+    const greens = [['#2f6b33', '#58a64e', '#9fd38a'], ['#2a5a3a', '#4f9a6a', '#a8dcb6'], ['#3b6b22', '#6fae3e', '#c4e59a']];
     const snakes = [-168, -146, -124, -102, -78, -56, -34, -12].map((deg, i) => {
       const a = deg * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
-      const bx = 100 + 37 * ux, by = 146 + 37 * uy, L = 36 + (i % 3) * 6, w = i % 2 ? 9 : -9;
+      const bx = 100 + 34 * ux, by = 146 + 34 * uy, L = 38 + (i % 3) * 6, w = i % 2 ? 9 : -9, [dk, md, lt] = greens[i % 3];
       const P = (k, o) => `${(bx + ux * L * k + nx * o).toFixed(1)} ${(by + uy * L * k + ny * o).toFixed(1)}`;
-      const ex = bx + ux * L, ey = by + uy * L;
+      const ex = bx + ux * L, ey = by + uy * L, d = `M${bx.toFixed(1)} ${by.toFixed(1)} C${P(.35, w)} ${P(.65, -w)} ${P(.93, 0)}`;
       return `<g class="sc-snake" style="--i:${i};transform-box:view-box;transform-origin:${bx.toFixed(1)}px ${by.toFixed(1)}px">
-        <path d="M${bx.toFixed(1)} ${by.toFixed(1)} C${P(.35, w)} ${P(.65, -w)} ${P(1, 0)}" stroke="#2f6b33" stroke-width="10" fill="none" stroke-linecap="round"/>
-        <path d="M${bx.toFixed(1)} ${by.toFixed(1)} C${P(.35, w)} ${P(.65, -w)} ${P(1, 0)}" stroke="#58a64e" stroke-width="7" fill="none" stroke-linecap="round"/>
-        <ellipse cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" rx="7" ry="5.5" fill="#58a64e" stroke="#2f6b33" stroke-width="1.5" transform="rotate(${deg} ${ex.toFixed(1)} ${ey.toFixed(1)})"/>
-        <circle cx="${(ex + nx * 2.5).toFixed(1)}" cy="${(ey + ny * 2.5).toFixed(1)}" r="1.4" fill="#111"/>
-        <path d="M${(ex + ux * 6).toFixed(1)} ${(ey + uy * 6).toFixed(1)} l${(ux * 6).toFixed(1)} ${(uy * 6).toFixed(1)}" stroke="#d2332a" stroke-width="1.6" stroke-linecap="round"/></g>`;
+        <path d="${d}" stroke="${dk}" stroke-width="11" fill="none" stroke-linecap="round"/>
+        <path d="${d}" stroke="${md}" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <path d="${d}" stroke="${dk}" stroke-width="6" fill="none" stroke-dasharray="1.6 3.4" opacity=".55"/>
+        <path d="${d}" stroke="${lt}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".85" transform="translate(${(nx * 2).toFixed(1)} ${(ny * 2).toFixed(1)})"/>
+        <g transform="translate(${ex.toFixed(1)} ${ey.toFixed(1)}) rotate(${deg})">
+          <path class="sc-tongue" style="--i:${i}" d="M10 0 h6 l3 -2.5 M16 0 l3 2.5" stroke="#d2332a" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+          <path d="M-4 -5 Q4 -8 10 -2.5 Q12 0 10 2.5 Q4 8 -4 5 Q-6 0 -4 -5 Z" fill="${md}" stroke="${dk}" stroke-width="1.5"/>
+          <path d="M-2 -3 Q4 -5 8 -1.5 M-2 3 Q4 5 8 1.5" stroke="${dk}" stroke-width=".9" fill="none" opacity=".7"/>
+          <ellipse cx="4" cy="-3.4" rx="2.1" ry="1.7" fill="#ffd23a"/><ellipse cx="4" cy="3.4" rx="2.1" ry="1.7" fill="#ffd23a"/>
+          <rect x="3.6" y="-4.7" width=".8" height="2.6" rx=".4" fill="#111"/><rect x="3.6" y="2.1" width=".8" height="2.6" rx=".4" fill="#111"/>
+          <circle cx="9" cy="-1" r=".5" fill="${dk}"/><circle cx="9" cy="1" r=".5" fill="${dk}"/>
+        </g></g>`;
     }).join('');
     return `
   <div class="sc-bg" style="background:linear-gradient(#2e2147 0%,#7a3f5c 55%,#d8884e 100%)"></div>
@@ -28,8 +36,16 @@ const ART = {
       ${[5, 11, 17].map(o => `<line x1="${x + o}" y1="76" x2="${x + o}" y2="268" stroke="#bfae8a" stroke-width="1.2"/>`).join('')}</g>`).join('')}
     <rect x="0" y="268" width="200" height="32" fill="#4a3346"/>
     <g class="sc-medusa">
-      <path d="M48 300 Q54 226 100 214 Q146 226 152 300 Z" fill="#6b3f7a"/><path d="M70 226 Q100 246 130 226" stroke="#e8b830" stroke-width="4" fill="none"/>
-      <rect x="90" y="182" width="20" height="30" fill="#a9cf96"/>
+      <path d="M86 176 Q86 196 82 212 L118 212 Q114 196 114 176 Z" fill="#a9cf96"/>
+      <path d="M82 210 Q100 236 118 210 L132 216 Q100 252 68 216 Z" fill="#a9cf96"/>
+      <path d="M90 196 Q100 202 110 196" stroke="#8fb87d" stroke-width="2" fill="none"/>
+      <path d="M86 224 Q92 220 96 226 M104 226 Q108 220 114 224" stroke="#8fb87d" stroke-width="1.6" fill="none"/>
+      <path d="M22 300 Q24 246 54 228 Q66 220 80 214 Q100 244 120 214 Q134 220 146 228 Q176 246 178 300 Z" fill="#6b3f7a"/>
+      <path d="M80 214 Q100 244 120 214" stroke="#e8b830" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path d="M60 236 Q66 268 60 300 M140 236 Q134 268 140 300 M90 252 Q94 276 90 300 M110 252 Q106 276 110 300" stroke="#5a3068" stroke-width="2.2" fill="none"/>
+      <path d="M54 228 Q66 236 80 232 M146 228 Q134 236 120 232" stroke="#7d4f8c" stroke-width="2" fill="none"/>
+      <circle cx="70" cy="222" r="5.5" fill="#e8b830" stroke="#a87a10" stroke-width="1.5"/><circle cx="130" cy="222" r="5.5" fill="#e8b830" stroke="#a87a10" stroke-width="1.5"/>
+      <circle cx="70" cy="222" r="2" fill="#58a64e"/><circle cx="130" cy="222" r="2" fill="#58a64e"/>
       ${snakes}
       <path d="M62 140 Q66 104 100 102 Q134 104 138 140 Q126 120 100 118 Q74 120 62 140 Z" fill="#2f6b33"/>
       <circle cx="100" cy="148" r="38" fill="#b9d9a8" stroke="#6f9a5e" stroke-width="2.5"/>
@@ -197,7 +213,7 @@ const ART = {
     <path d="M0 300 L0 290 L165 140 L200 168 L200 300 Z" fill="#5a4636"/>
     <path d="M0 290 L165 140" stroke="#7a6250" stroke-width="3"/>
     <g><line x1="165" y1="140" x2="165" y2="118" stroke="#d8cbb5" stroke-width="2"/><path d="M165 118 l14 4 l-14 4 z" fill="#c8261f"/></g>
-    <g class="sc-dust" style="--d:17s"><circle cx="30" cy="268" r="8" fill="#a8998a"/><circle cx="42" cy="262" r="6" fill="#a8998a"/><circle cx="20" cy="262" r="5" fill="#a8998a"/></g>
+    <g data-k="dust" style="opacity:0"><circle cx="30" cy="268" r="8" fill="#a8998a"/><circle cx="42" cy="262" r="6" fill="#a8998a"/><circle cx="20" cy="262" r="5" fill="#a8998a"/></g>
     <g data-k="rock"><g data-k="rockspin"><circle cx="0" cy="0" r="20" fill="#8d8f88" stroke="#5d605a" stroke-width="3"/><path d="M-9 -7 l11 4 M3 9 l7 -7 M-12 8 l5 -3" stroke="#5d605a" stroke-width="2.2"/></g></g>
     <g data-k="man">
       <path d="M-20 -12 L-6 -2" stroke="#f2c9a5" stroke-width="5" stroke-linecap="round"/><path d="M-20 -6 L-6 4" stroke="#f2c9a5" stroke-width="5" stroke-linecap="round"/>
@@ -570,18 +586,24 @@ const TICK = {
 
   meduse(el, root) { root.classList.toggle('stoned', el >= 16.8) },
   sisyphe(el, root) {
-    const pct = el < 1 ? 0 : el < 15 ? (el - 1) / 14 * 99 : el < 17 ? 99 * (1 - (el - 15) / 2) : 0;
-    const kRock = pct / 99, kMan = el < 15 ? kRock : 1;
+    // Trois essais de 10 s : 7,5 s pour monter à 99 %, une demi-seconde d'espoir, 1,5 s de chute, une demi-seconde au sol.
+    const c = el % 10, cyc = Math.min(2, Math.floor(el / 10));
+    const ease = x => x * x * (3 - 2 * x);
+    const pct = c < 7.5 ? 99 * Math.pow(c / 7.5, .85) : c < 8 ? 99 : c < 9.5 ? 99 * (1 - ease((c - 8) / 1.5)) : 0;
+    const falling = c >= 8 && c < 9.5, top = c >= 7.5 && c < 8;
+    const kRock = pct / 99, kMan = falling ? Math.min(1, kRock + .18 + .25 * (1 - (c - 8) / 1.5)) * (1 - (c - 8) / 1.5) + kRock * ((c - 8) / 1.5) : c >= 9.5 ? 0 : kRock;
     const at = k => { const x = 26 + k * 122, y = 290 - (x / 165) * 150; return [x, y - 21] };
     const q = s => root.querySelector(s);
-    const bar = q('.sc-bar'); if (bar) bar.setAttribute('width', String(Math.max(1, 138 * pct / 100)));
-    const p = q('.sc-pct'); if (p) p.textContent = Math.round(pct) + ' %';
+    const bar = q('.sc-bar'); if (bar) { bar.setAttribute('width', String(Math.max(1, 138 * pct / 100))); bar.setAttribute('fill', falling ? '#e8496a' : '#e0b456') }
+    const p = q('.sc-pct'); if (p) p.textContent = falling ? Math.round(pct) + ' % !?' : Math.round(pct) + ' %';
     const [rx, ry] = at(kRock), [mx, my] = at(kMan);
     const r = q('[data-k=rock]'); if (r) r.setAttribute('transform', `translate(${rx} ${ry})`);
     const sp = q('[data-k=rockspin]'); if (sp) sp.setAttribute('transform', `rotate(${kRock * 760})`);
-    const m = q('[data-k=man]'); if (m) m.setAttribute('transform', el < 15 ? `translate(${mx} ${my})` : `translate(${mx - 26} ${my + 4}) scale(-1 1)`);
-    const dr = q('[data-k=drop]'); if (dr) dr.style.opacity = (el > 9 && el < 15 && Math.floor(el * 2) % 2) ? 1 : 0;
-    root.classList.toggle('done', el >= 15);
+    const m = q('[data-k=man]'); if (m) m.setAttribute('transform', falling ? `translate(${mx - 26} ${my + 4}) scale(-1 1)` : `translate(${mx} ${my})`);
+    const dr = q('[data-k=drop]'); if (dr) dr.style.opacity = (c > 4 && c < 8 && Math.floor(el * 2) % 2) ? 1 : 0;
+    const du = q('[data-k=dust]'); if (du) { const t = c - 9.3, on = t > 0 && t < 1.2; du.style.opacity = on ? String(1 - t / 1.2) : '0'; du.setAttribute('transform', on ? `translate(${30 - 30 * (1 + t)} ${268 - 268 * (1 + t)}) scale(${1 + t})` : '') }
+    root.classList.toggle('done', falling || top || c >= 9.5);
+    root.dataset.cycle = cyc;
   },
   cresus(el, root) { const h = root.querySelector('[data-k=happy]'), s = root.querySelector('[data-k=sad]'); if (h && s) { const sad = el >= 11; h.style.display = sad ? 'none' : ''; s.style.display = sad ? '' : 'none' } root.classList.toggle('sad', el >= 11) },
 };
