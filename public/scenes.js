@@ -213,7 +213,7 @@ const ART = {
     <path d="M0 300 L0 290 L165 140 L200 168 L200 300 Z" fill="#5a4636"/>
     <path d="M0 290 L165 140" stroke="#7a6250" stroke-width="3"/>
     <g><line x1="165" y1="140" x2="165" y2="118" stroke="#d8cbb5" stroke-width="2"/><path d="M165 118 l14 4 l-14 4 z" fill="#c8261f"/></g>
-    <g data-k="dust" style="opacity:0"><circle cx="30" cy="268" r="8" fill="#a8998a"/><circle cx="42" cy="262" r="6" fill="#a8998a"/><circle cx="20" cy="262" r="5" fill="#a8998a"/></g>
+    <g data-k="dust" style="opacity:0"><circle cx="46" cy="252" r="8" fill="#a8998a"/><circle cx="58" cy="248" r="6" fill="#a8998a"/><circle cx="36" cy="256" r="5" fill="#a8998a"/></g>
     <g data-k="rock"><g data-k="rockspin"><circle cx="0" cy="0" r="20" fill="#8d8f88" stroke="#5d605a" stroke-width="3"/><path d="M-9 -7 l11 4 M3 9 l7 -7 M-12 8 l5 -3" stroke="#5d605a" stroke-width="2.2"/></g></g>
     <g data-k="man">
       <path d="M-20 -12 L-6 -2" stroke="#f2c9a5" stroke-width="5" stroke-linecap="round"/><path d="M-20 -6 L-6 4" stroke="#f2c9a5" stroke-width="5" stroke-linecap="round"/>
@@ -592,7 +592,7 @@ const TICK = {
     const pct = c < 7.5 ? 99 * Math.pow(c / 7.5, .85) : c < 8 ? 99 : c < 9.5 ? 99 * (1 - ease((c - 8) / 1.5)) : 0;
     const falling = c >= 8 && c < 9.5, top = c >= 7.5 && c < 8;
     const kRock = pct / 99, kMan = falling ? Math.min(1, kRock + .18 + .25 * (1 - (c - 8) / 1.5)) * (1 - (c - 8) / 1.5) + kRock * ((c - 8) / 1.5) : c >= 9.5 ? 0 : kRock;
-    const at = k => { const x = 26 + k * 122, y = 290 - (x / 165) * 150; return [x, y - 21] };
+    const at = k => { const x = 46 + k * 102, y = 290 - (x / 165) * 150; return [x, y - 21] };
     const q = s => root.querySelector(s);
     const bar = q('.sc-bar'); if (bar) { bar.setAttribute('width', String(Math.max(1, 138 * pct / 100))); bar.setAttribute('fill', falling ? '#e8496a' : '#e0b456') }
     const p = q('.sc-pct'); if (p) p.textContent = falling ? Math.round(pct) + ' % !?' : Math.round(pct) + ' %';
@@ -601,7 +601,7 @@ const TICK = {
     const sp = q('[data-k=rockspin]'); if (sp) sp.setAttribute('transform', `rotate(${kRock * 760})`);
     const m = q('[data-k=man]'); if (m) m.setAttribute('transform', falling ? `translate(${mx - 26} ${my + 4}) scale(-1 1)` : `translate(${mx} ${my})`);
     const dr = q('[data-k=drop]'); if (dr) dr.style.opacity = (c > 4 && c < 8 && Math.floor(el * 2) % 2) ? 1 : 0;
-    const du = q('[data-k=dust]'); if (du) { const t = c - 9.3, on = t > 0 && t < 1.2; du.style.opacity = on ? String(1 - t / 1.2) : '0'; du.setAttribute('transform', on ? `translate(${30 - 30 * (1 + t)} ${268 - 268 * (1 + t)}) scale(${1 + t})` : '') }
+    const du = q('[data-k=dust]'); if (du) { const t = c - 9.3, on = t > 0 && t < 1.2; du.style.opacity = on ? String(1 - t / 1.2) : '0'; du.setAttribute('transform', on ? `translate(${46 - 46 * (1 + t)} ${252 - 252 * (1 + t)}) scale(${1 + t})` : '') }
     root.classList.toggle('done', falling || top || c >= 9.5);
     root.dataset.cycle = cyc;
   },
